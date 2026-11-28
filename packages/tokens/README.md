@@ -86,4 +86,6 @@ surface 3. The same checks are exported as `parseThemeCss` and `validateTheme`.
 import { STYLE_IDS, VISUAL_STYLES, COLOR_THEME_PRESETS, applyPalette } from '@tetsustudio/tokens'
 ```
 
+Published from GitHub Actions with npm trusted publishing and provenance.
+
 MIT © Tetsu Studio

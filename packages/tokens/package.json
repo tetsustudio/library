@@ -1,6 +1,6 @@
 {
   "name": "@tetsustudio/tokens",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Tetsu design tokens: the CSS variable contract, visual styles, palettes, the style gallery themes and a theme validator.",
   "license": "MIT",
   "type": "module",
