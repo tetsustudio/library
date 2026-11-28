@@ -30,11 +30,9 @@ jobs:
             exit 1
           fi
       - name: Publish to npm
-        env:
-          # Bootstrap only: the first publish of a package needs a token. Once
-          # every package has its trusted publisher on npmjs, delete NPM_TOKEN
-          # and npm authenticates with OIDC.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # Trusted publishing: npm authenticates this workflow with OIDC
+        # (tetsustudio/library, release.yml), no token. A new package needs one
+        # manual first publish and its trusted publisher set on npmjs.
         run: npx changeset publish
       - name: Push release tags
         run: git push --follow-tags origin HEAD:main --tags || true

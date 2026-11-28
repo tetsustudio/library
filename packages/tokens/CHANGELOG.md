@@ -1,5 +1,11 @@
 # @tetsustudio/tokens
 
+## 0.2.1
+
+### Patch Changes
+
+- Publish through npm trusted publishing (OIDC) with provenance.
+
 ## 0.2.0
 
 ### Minor Changes
