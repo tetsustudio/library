@@ -14,7 +14,7 @@ jobs:
       VERCEL_PROJECT_ID: prj_MBbYIkXtmOsxvt5cBfPdR7JiRSzH
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npx -y vercel@latest deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
