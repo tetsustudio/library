@@ -40,7 +40,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "lucide-react": "^0.469.0",
+    "lucide-react": "^1.84.0",
     "tailwind-merge": "^3.4.0"
   },
   "peerDependencies": {
