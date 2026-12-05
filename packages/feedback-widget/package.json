@@ -1,0 +1,31 @@
+{
+  "name": "@tetsustudio/feedback-widget",
+  "version": "0.3.0",
+  "description": "Tetsu feedback widget: <tetsu-feedback>, a framework-free Web Component that sends bug reports and comments, with a masked screenshot and dictation, to the Tetsu feedback service.",
+  "license": "MIT",
+  "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/tetsustudio/library.git", "directory": "packages/feedback-widget" },
+  "homepage": "https://library.tetsustudio.com",
+  "sideEffects": true,
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "modern-screenshot": "4.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "happy-dom": "^20.11.2",
+    "playwright-core": "1.64.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
+  }
+}

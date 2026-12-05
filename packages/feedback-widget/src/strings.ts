@@ -1,0 +1,61 @@
+const en = {
+  open: 'Send feedback',
+  title: 'Send feedback',
+  bug: 'Something is wrong',
+  comment: 'Comment',
+  text: 'What happened?',
+  placeholder: 'Tell us what you saw or what you expected.',
+  includeScreenshot: 'Include a screenshot',
+  capturing: 'Taking the screenshot…',
+  captureFailed: 'Could not take the screenshot.',
+  previewHint: 'Drag over the image to cover parts of it.',
+  removeScreenshot: 'Remove screenshot',
+  attachImage: 'Attach an image',
+  removeImage: 'Remove image',
+  imageFailed: 'Could not read that image.',
+  dictate: 'Dictate',
+  stopDictation: 'Stop dictation',
+  transcribing: 'Transcribing…',
+  dictationFailed: 'Could not transcribe the audio.',
+  dictationRetry: 'Dictation switched to the browser. Press the microphone again.',
+  send: 'Send',
+  sending: 'Sending…',
+  cancel: 'Cancel',
+  sent: 'Thanks! Your report was sent.',
+  sendFailed: 'Could not send the report. Try again.',
+  emptyText: 'Write a few words first.',
+};
+
+export type Strings = typeof en;
+
+const es: Strings = {
+  open: 'Enviar comentarios',
+  title: 'Enviar comentarios',
+  bug: 'Algo anda mal',
+  comment: 'Comentario',
+  text: '¿Qué pasó?',
+  placeholder: 'Contanos qué viste o qué esperabas.',
+  includeScreenshot: 'Incluir captura de pantalla',
+  capturing: 'Sacando la captura…',
+  captureFailed: 'No se pudo sacar la captura.',
+  previewHint: 'Arrastrá sobre la imagen para tapar partes.',
+  removeScreenshot: 'Sacar captura',
+  attachImage: 'Adjuntar una imagen',
+  removeImage: 'Sacar imagen',
+  imageFailed: 'No se pudo leer la imagen.',
+  dictate: 'Dictar',
+  stopDictation: 'Terminar dictado',
+  transcribing: 'Transcribiendo…',
+  dictationFailed: 'No se pudo transcribir el audio.',
+  dictationRetry: 'El dictado pasó al navegador. Tocá el micrófono de nuevo.',
+  send: 'Enviar',
+  sending: 'Enviando…',
+  cancel: 'Cancelar',
+  sent: '¡Gracias! Tu reporte se envió.',
+  sendFailed: 'No se pudo enviar el reporte. Probá de nuevo.',
+  emptyText: 'Escribí unas palabras primero.',
+};
+
+export function stringsFor(locale: string): Strings {
+  return locale.toLowerCase().startsWith('es') ? es : en;
+}
