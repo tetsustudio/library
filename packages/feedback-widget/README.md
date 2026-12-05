@@ -9,15 +9,8 @@ It has two modes:
 
 ## Install
 
-The package is private on GitHub Packages. Give the build a token with `read:packages` and point the scope at the registry in the app's `.npmrc`:
-
-```ini
-@tetsustudio:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}
-```
-
 ```sh
-pnpm add @tetsustudio/feedback-widget
+npm install @tetsustudio/feedback-widget
 ```
 
 ## Use
@@ -44,6 +37,19 @@ import '@tetsustudio/feedback-widget';
 | `screen` | Screen name. Defaults to `document.title`. |
 | `mode` | `form` renders the inline form; anything else, or no value, the floating button. Read when the element connects. |
 | `source-url` | Form mode: the page the user came from (absolute, or a path of this app), sent as `context.url` instead of the form page. The same `url-params` rule applies. |
+
+Two properties and one method complete the attributes:
+
+| API | Meaning |
+|---|---|
+| `ticketProvider` | Property: an async function returning `{ ticket, expires_at }` or `null`, used instead of `ticket-url`. Use it when the ticket endpoint needs the app's own auth or transport (a bearer token, a relay). A throw or an empty ticket counts as no ticket. Setting it on a connected element starts over with the new provider. |
+| `open()` | Opens the dialog, or focuses the form. Returns `false` while there is no ticket. Use it to open feedback from a menu. |
+
+```ts
+const el = document.querySelector('tetsu-feedback')!;
+el.ticketProvider = () => api.feedbackTicket(); // the app's own authenticated call
+menuItem.onclick = () => el.open();
+```
 
 A feedback page in form mode, opened from a menu with `?from=<path>`:
 
@@ -109,7 +115,9 @@ The ticket binds the subject, so the widget never sends one. It refreshes the ti
 ## Development
 
 ```sh
-pnpm test        # unit tests (happy-dom) and a real headless Chrome test (/usr/bin/google-chrome)
-pnpm typecheck
-pnpm build       # dist/ with declarations
+npm test            # unit tests (happy-dom) and a real headless Chrome test (/usr/bin/google-chrome)
+npm run typecheck
+npm run build       # dist/ with declarations
 ```
+
+The package moved here from tetsu-services at 0.2.0 (versions up to 0.2.0 are on GitHub Packages only). From 0.3.0 it is on npm.

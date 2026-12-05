@@ -14,6 +14,16 @@ const Base = (typeof HTMLElement === 'undefined' ? class {} : HTMLElement) as ty
 const MIC_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>';
 const CHAT_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2Z"/></svg>';
 
+/** Calls the app's ticket provider; a failure or an empty ticket means no ticket. */
+async function fromProvider(provider: () => Promise<Ticket | null>): Promise<Ticket | null> {
+  try {
+    const t = await provider();
+    return t && typeof t.ticket === 'string' && t.ticket ? { ticket: t.ticket, expires_at: String(t.expires_at ?? '') } : null;
+  } catch {
+    return null;
+  }
+}
+
 export class TetsuFeedbackElement extends Base {
   #root: ShadowRoot | null = null;
   #api: FeedbackApi | null = null;
@@ -27,6 +37,29 @@ export class TetsuFeedbackElement extends Base {
   #voiceUnavailable = false;
   #sending = false;
   #viewportSync: (() => void) | null = null;
+  #ticketProvider: (() => Promise<Ticket | null>) | null = null;
+
+  /**
+   * Gets tickets from the app instead of `ticket-url`, for apps whose ticket
+   * endpoint needs its own auth or transport. Setting it on a connected
+   * element starts over with the new provider.
+   */
+  get ticketProvider(): (() => Promise<Ticket | null>) | null {
+    return this.#ticketProvider;
+  }
+
+  set ticketProvider(provider: (() => Promise<Ticket | null>) | null) {
+    this.#ticketProvider = provider;
+    if (this.isConnected && this.#root) void this.#start(++this.#generation);
+  }
+
+  /** Opens the dialog (or focuses the form). False while there is no ticket, so nothing to open. */
+  open(): boolean {
+    if (!this.#api || !this.#root?.querySelector('textarea')) return false;
+    if (this.#isForm) this.#$<HTMLTextAreaElement>('textarea').focus();
+    else this.#open();
+    return true;
+  }
 
   connectedCallback(): void {
     this.#root ??= this.attachShadow({ mode: 'open' });
@@ -58,11 +91,14 @@ export class TetsuFeedbackElement extends Base {
     root.innerHTML = '';
     const service = this.getAttribute('service');
     const ticketUrl = this.getAttribute('ticket-url');
-    if (!service || !ticketUrl) return;
-    const ticket = await fetchTicket(ticketUrl);
+    const provider = this.#ticketProvider;
+    this.#api = null;
+    if (!service || (!provider && !ticketUrl)) return;
+    const getTicket = provider ? () => fromProvider(provider) : () => fetchTicket(ticketUrl!);
+    const ticket = await getTicket();
     if (!ticket || generation !== this.#generation) return;
     const refresh = async () => {
-      const fresh = await fetchTicket(ticketUrl);
+      const fresh = await getTicket();
       if (fresh) this.#scheduleRefresh(fresh, refresh);
       return fresh;
     };

@@ -9,6 +9,7 @@ Components and tokens for Tetsu Studio apps, documented at
 | [`@tetsustudio/data-grid`](packages/data-grid) | Table and spreadsheet views of one data set, with a store driven by transport/realtime/notify adapters |
 | [`@tetsustudio/reader`](packages/reader) | PDF and EPUB reader: OCR, translation, read aloud, progress sync adapters |
 | [`@tetsustudio/editor`](packages/editor) | Collaborative markdown editor (Milkdown + Yjs) with plain-text mode, spellcheck and uploadImage/storage/dictionaryBaseUrl/labels adapters; headless `/server` entry |
+| [`@tetsustudio/feedback-widget`](packages/feedback-widget) | `<tetsu-feedback>`: bug reports and comments with a masked screenshot and dictation, sent to the Tetsu feedback service |
 
 Basic components (button, dialog, select…) are a shadcn registry at
 `https://library.tetsustudio.com/r`, built from `apps/site/registry/ui`; heavy
