@@ -81,8 +81,11 @@ tetsu-feedback {
   --tetsu-feedback-radius: 12px;
   --tetsu-feedback-font: system-ui, sans-serif;
   --tetsu-feedback-z: 2147483000;
+  --tetsu-feedback-bottom: 16px; /* distance of the button from the bottom edge; the dialog opens above it */
 }
 ```
+
+Raise `--tetsu-feedback-bottom` to keep the button off something fixed at the bottom of the page, such as a chat composer. On screens up to 600px wide the dialog is a bottom sheet and ignores it.
 
 The parts `button` and `panel` are exposed for `::part()`.
 

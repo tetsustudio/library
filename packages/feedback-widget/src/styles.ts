@@ -11,15 +11,15 @@ export const styles = `
 }
 .fab {
   position: fixed; z-index: var(--tetsu-feedback-z, 2147483000);
-  right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(var(--tetsu-feedback-bottom, 16px) + env(safe-area-inset-bottom, 0px));
   width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer;
   background: var(--_accent); color: #fff; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
   display: grid; place-items: center;
 }
 .panel {
-  position: fixed; right: 16px; bottom: 76px; z-index: var(--tetsu-feedback-z, 2147483000);
+  position: fixed; right: 16px; bottom: calc(var(--tetsu-feedback-bottom, 16px) + 60px); z-index: var(--tetsu-feedback-z, 2147483000);
   width: min(380px, calc(100vw - 32px)); overflow: auto; box-sizing: border-box;
-  max-height: calc(100vh - 96px); max-height: calc(var(--_vh, 100dvh) - 96px);
+  max-height: calc(100vh - var(--tetsu-feedback-bottom, 16px) - 80px); max-height: calc(var(--_vh, 100dvh) - var(--tetsu-feedback-bottom, 16px) - 80px);
   background: var(--_bg); color: var(--_fg); border-radius: var(--_radius); padding: 16px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.3); display: flex; flex-direction: column; gap: 10px;
 }
