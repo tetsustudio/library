@@ -93,6 +93,7 @@ export class TetsuFeedbackElement extends Base {
     const ticketUrl = this.getAttribute('ticket-url');
     const provider = this.#ticketProvider;
     this.#api = null;
+    clearTimeout(this.#refreshTimer);
     if (!service || (!provider && !ticketUrl)) return;
     const getTicket = provider ? () => fromProvider(provider) : () => fetchTicket(ticketUrl!);
     const ticket = await getTicket();
