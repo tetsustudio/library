@@ -3,6 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useWakeLock } from './use-wake-lock.js'
 import type { ReaderSpeechVoice } from '../types.js'
+import {
+  buildMediaMetadataInit,
+  hasMediaSession,
+  stepChunk,
+  toPlaybackState,
+  type TTSMediaInfo,
+} from '../lib/media-session.js'
+import { decideTimerAction, timerDeadline, type SleepTimerOption } from '../lib/sleep-timer.js'
 
 /**
  * Lectura en voz alta sobre la Web Speech API del sistema.
@@ -19,8 +27,15 @@ import type { ReaderSpeechVoice } from '../types.js'
  *
  * LIMITES REALES, no teoricos:
  *  - iOS exige que el primer `speak()` salga de un gesto del usuario.
- *  - La lectura se corta al bloquear la pantalla; no hay forma de evitarlo
- *    desde una pagina web.
+ *  - La voz del sistema (Web Speech) se corta al bloquear la pantalla, en
+ *    todos los navegadores; no hay forma de evitarlo desde una pagina web.
+ *  - La voz del servidor (`speechVoice`) es un `<audio>` y puede seguir con
+ *    la pantalla bloqueada: registra Media Session (titulo, capitulo, portada
+ *    y los botones reproducir, pausa, siguiente y anterior). Que siga sonando
+ *    lo decide el navegador; en iOS no esta medido todavia (criterio A0 de
+ *    P6), y si el navegador no tiene Media Session el menu de voz avisa.
+ *  - Con la pantalla bloqueada el lector tiene que avanzar de seccion para
+ *    pedir el tramo siguiente, y eso puede frenarse con la pagina oculta.
  *  - Chrome corta las locuciones largas cerca de los 15s: por eso el timer de
  *    resume() de mas abajo, que es el workaround conocido.
  *  - `onboundary` no es confiable en iOS, asi que el resaltado se hace por
@@ -190,14 +205,29 @@ function readStorage(key: string): string | null {
   }
 }
 
+/** Lo que recibe `onRequestMore` para consultar el temporizador. */
+export interface RequestMoreContext {
+  /**
+   * Llamarlo justo antes de pasar a la seccion siguiente. Devuelve true si el
+   * temporizador ("fin del capitulo", o un plazo vencido) pide pausar ahi: en
+   * ese caso no se avanza y se devuelve null. La lectura queda en pausa y al
+   * reanudar vuelve a pedir el tramo.
+   */
+  beforeSectionChange: () => boolean
+}
+
 export interface TTSOptions {
   /**
    * Se llama cuando se agotaron los chunks. Devolver texto continua la lectura
    * sin corte; devolver null o vacio la termina.
    */
-  onRequestMore?: () => Promise<string | null> | string | null
+  onRequestMore?: (context: RequestMoreContext) => Promise<string | null> | string | null
   /** A remote voice offered next to the browser ones. */
   speechVoice?: ReaderSpeechVoice
+  /** Lo que muestran la pantalla de bloqueo y los auriculares mientras se lee. */
+  mediaInfo?: TTSMediaInfo
+  /** Al vencer el temporizador, despues de pausar: es donde quien nos usa guarda la posicion. */
+  onSleepTimerElapsed?: () => void
 }
 
 export function useTTS(language: string = 'en', options: TTSOptions = {}) {
@@ -215,6 +245,9 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
   const [voiceId, setVoiceId] = useState<string>('')
   const [rate, setRate] = useState<number>(1)
   const [currentText, setCurrentText] = useState<string | null>(null)
+  const [sleepTimer, setSleepTimerState] = useState<SleepTimerOption>('off')
+  const statusRef = useRef(status)
+  statusRef.current = status
 
   // Leyendo en voz alta nadie toca la pantalla, y el telefono la apaga sola.
   // En pausa tambien se sostiene: la pausa es para volver enseguida, y perder
@@ -232,15 +265,35 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   /** voz audio per chunk text, as object URLs: the playing chunk and the prefetched next one. */
   const vozCacheRef = useRef(new Map<string, Promise<string>>())
-  /** Bumped on every speak/stop so late voz responses of an old reading are dropped. */
+  /** Bumped on every speak/stop/jump so late callbacks of an old chunk are dropped. */
   const generationRef = useRef(0)
+  /** La opcion elegida, por ref para leerla desde callbacks viejos. */
+  const sleepTimerRef = useRef<SleepTimerOption>('off')
+  /** Un solo setTimeout para el temporizador de minutos, y su plazo. */
+  const sleepTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const sleepDeadlineRef = useRef<number | null>(null)
+  /**
+   * El tramo desde donde reanudar cuando la pausa la puso el temporizador entre
+   * dos tramos (no hay audio a medias que reanudar). `chunks.length` significa
+   * "pedir la tanda siguiente".
+   */
+  const resumeFromRef = useRef<number | null>(null)
+  /**
+   * Hay un tramo de voz pedido que todavia no empezo a sonar (se esta
+   * sintetizando). Una pausa en ese hueco no tiene audio que pausar.
+   */
+  const awaitingAudioRef = useRef(false)
+  /** La generacion del pedido de la tanda siguiente en vuelo, o null. */
+  const requestGenRef = useRef<number | null>(null)
 
   // Por ref y no por dependencia: `onRequestMore` se redefine en cada render
   // de quien nos usa, y como dependencia reconstruiria speakChunk en medio de
   // la locucion.
   const onRequestMoreRef = useRef(options.onRequestMore)
+  const onSleepTimerElapsedRef = useRef(options.onSleepTimerElapsed)
   useEffect(() => {
     onRequestMoreRef.current = options.onRequestMore
+    onSleepTimerElapsedRef.current = options.onSleepTimerElapsed
   })
 
   const browserSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window
@@ -345,24 +398,79 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
     for (const text of Array.from(vozCacheRef.current.keys())) forgetVozAudio(text)
   }, [browserSpeech, forgetVozAudio])
 
+  const clearSleepTimeout = useCallback(() => {
+    if (sleepTimeoutRef.current) clearTimeout(sleepTimeoutRef.current)
+    sleepTimeoutRef.current = null
+    sleepDeadlineRef.current = null
+  }, [])
+
+  /** Cancela el temporizador: vuelve a "apagado". */
+  const disarmSleepTimer = useCallback(() => {
+    clearSleepTimeout()
+    sleepTimerRef.current = 'off'
+    setSleepTimerState('off')
+  }, [clearSleepTimeout])
+
   const stop = useCallback(() => {
     if (!supported) return
     cancelledRef.current = true
     generationRef.current++
     stopKeepAlive()
     haltPlayback()
+    disarmSleepTimer()
+    resumeFromRef.current = null
+    awaitingAudioRef.current = false
+    requestGenRef.current = null
     chunksRef.current = []
     indexRef.current = 0
     lastBatchRef.current = null
     setCurrentText(null)
     setStatus('idle')
-  }, [supported, stopKeepAlive, haltPlayback])
+  }, [supported, stopKeepAlive, haltPlayback, disarmSleepTimer])
+
+  const pause = useCallback(() => {
+    if (!supported) return
+    // Entre tramos (sintetizando el siguiente o pidiendo la tanda siguiente) no
+    // hay audio que pausar: se anota desde donde seguir, y lo que llegue tarde
+    // queda en espera en vez de sonar.
+    if (resumeFromRef.current === null && (awaitingAudioRef.current || requestGenRef.current !== null)) {
+      resumeFromRef.current = indexRef.current
+    }
+    if (engineRef.current === 'voz') audioRef.current?.pause()
+    else window.speechSynthesis.pause()
+    setStatus('paused')
+  }, [supported])
+
+  /** Vencio el temporizador: pausa (no detiene) y deja que quien nos usa guarde la posicion. */
+  const sleepTimerElapsed = useCallback(() => {
+    disarmSleepTimer()
+    pause()
+    onSleepTimerElapsedRef.current?.()
+  }, [disarmSleepTimer, pause])
+
+  /** Arma el plazo de una opcion de minutos; las demas solo limpian el anterior. */
+  const armSleepTimer = useCallback(
+    (option: SleepTimerOption) => {
+      clearSleepTimeout()
+      const deadline = timerDeadline(option, Date.now())
+      if (deadline === null) return
+      sleepDeadlineRef.current = deadline
+      sleepTimeoutRef.current = setTimeout(() => {
+        sleepTimeoutRef.current = null
+        sleepTimerElapsed()
+      }, deadline - Date.now())
+    },
+    [clearSleepTimeout, sleepTimerElapsed]
+  )
 
   const speakChunk = useCallback(
     (i: number) => {
       if (!supported || cancelledRef.current) return
+      const generation = generationRef.current
+      const stale = () => cancelledRef.current || generation !== generationRef.current
       const finish = () => {
         stopKeepAlive()
+        disarmSleepTimer()
         lastBatchRef.current = null
         setCurrentText(null)
         setStatus('idle')
@@ -370,9 +478,19 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
       const fail = (err: unknown) => {
         console.error('Error de sintesis de voz:', err)
         stopKeepAlive()
+        disarmSleepTimer()
         setStatus('idle')
         setCurrentText(null)
       }
+      // Con la pagina oculta el navegador puede demorar el setTimeout: el plazo
+      // se vuelve a mirar entre tramo y tramo.
+      const timerDue = (crossingSection: boolean) =>
+        decideTimerAction({
+          option: sleepTimerRef.current,
+          deadline: sleepDeadlineRef.current,
+          now: Date.now(),
+          crossingSection,
+        }) === 'pause'
 
       const chunk = chunksRef.current[i]
       if (!chunk) {
@@ -385,12 +503,27 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
 
         void (async () => {
           let next: string | null = null
+          let pausedAtSection = false
+          const context: RequestMoreContext = {
+            beforeSectionChange: () => {
+              pausedAtSection = timerDue(true)
+              return pausedAtSection
+            },
+          }
+          requestGenRef.current = generation
           try {
-            next = await request()
+            next = await request(context)
           } catch (err) {
             console.error('Error al pedir el tramo siguiente para leer:', err)
           }
-          if (cancelledRef.current) return
+          if (requestGenRef.current === generation) requestGenRef.current = null
+          if (stale()) return
+
+          if (pausedAtSection) {
+            resumeFromRef.current = i
+            sleepTimerElapsed()
+            return
+          }
 
           const decision = decideNextBatch(lastBatchRef.current, next)
           if (decision.kind === 'finish') {
@@ -401,24 +534,40 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
           lastBatchRef.current = (next || '').trim()
           chunksRef.current = decision.chunks
           indexRef.current = 0
+          // Se pauso (a mano o por el temporizador) mientras llegaba la tanda:
+          // queda guardada y se lee desde el principio al reanudar. Volver a
+          // pedirla avanzaria otra seccion y se saltearia esta.
+          if (resumeFromRef.current !== null) {
+            resumeFromRef.current = 0
+            return
+          }
           speakChunk(0)
         })()
         return
       }
 
+      if (timerDue(false)) {
+        resumeFromRef.current = i
+        sleepTimerElapsed()
+        return
+      }
+
       if (engineRef.current === 'voz') {
-        const generation = generationRef.current
-        const stale = () => cancelledRef.current || generation !== generationRef.current
         const audio = audioRef.current ?? (audioRef.current = new Audio())
         const next = chunksRef.current[i + 1]
+        awaitingAudioRef.current = true
 
         fetchVozAudio(chunk, false)
           .then(url => {
             if (stale()) return
+            // Se pauso mientras se sintetizaba: el audio queda en cache y
+            // `resume()` vuelve a pedir este tramo.
+            if (resumeFromRef.current !== null) return
             // Fetched while this one plays, so the next chunk starts without a gap.
             if (next) fetchVozAudio(next, true).catch(() => {})
             audio.onplaying = () => {
               if (stale()) return
+              awaitingAudioRef.current = false
               setCurrentText(chunk)
               setStatus('speaking')
             }
@@ -456,7 +605,7 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
         setStatus('speaking')
       }
       utterance.onend = () => {
-        if (cancelledRef.current) return
+        if (stale()) return
         indexRef.current = i + 1
         speakChunk(i + 1)
       }
@@ -468,7 +617,7 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
 
       window.speechSynthesis.speak(utterance)
     },
-    [supported, browserSpeech, voiceId, rate, stopKeepAlive, fetchVozAudio, forgetVozAudio]
+    [supported, browserSpeech, voiceId, rate, stopKeepAlive, fetchVozAudio, forgetVozAudio, disarmSleepTimer, sleepTimerElapsed]
   )
 
   const speak = useCallback(
@@ -478,6 +627,9 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
       haltPlayback()
       generationRef.current++
       cancelledRef.current = false
+      resumeFromRef.current = null
+      awaitingAudioRef.current = false
+      requestGenRef.current = null
       engineRef.current = voiceId === VOZ_VOICE_ID || !browserSpeech ? 'voz' : 'browser'
       chunksRef.current = splitIntoChunks(text)
       indexRef.current = 0
@@ -486,6 +638,8 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
       if (!chunksRef.current.length) return
 
       stopKeepAlive()
+      // Un temporizador elegido con la lectura parada empieza a contar ahora.
+      armSleepTimer(sleepTimerRef.current)
       if (engineRef.current === 'voz') {
         // iOS only lets an element play if it first played inside a gesture,
         // and the real audio arrives after a fetch: unlock it now.
@@ -503,22 +657,133 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
 
       speakChunk(0)
     },
-    [supported, browserSpeech, voiceId, speakChunk, stopKeepAlive, haltPlayback]
+    [supported, browserSpeech, voiceId, speakChunk, stopKeepAlive, haltPlayback, armSleepTimer]
   )
-
-  const pause = useCallback(() => {
-    if (!supported) return
-    if (engineRef.current === 'voz') audioRef.current?.pause()
-    else window.speechSynthesis.pause()
-    setStatus('paused')
-  }, [supported])
 
   const resume = useCallback(() => {
     if (!supported) return
+    const from = resumeFromRef.current
+    if (from !== null) {
+      // La pausa cayo entre tramos: no hay audio a medias.
+      resumeFromRef.current = null
+      setStatus('speaking')
+      // `pause()` ya pauso el sintetizador: sin esto, el speak() de la tanda
+      // que llega queda encolado en un sintetizador pausado y no suena nunca.
+      if (engineRef.current === 'browser') window.speechSynthesis.resume()
+      // El pedido de la tanda siguiente sigue en vuelo: al llegar, se lee.
+      if (requestGenRef.current !== null) return
+      // Descarta la sintesis que quedo en espera: este speakChunk la retoma.
+      generationRef.current++
+      speakChunk(from)
+      return
+    }
     if (engineRef.current === 'voz') audioRef.current?.play().catch(() => {})
     else window.speechSynthesis.resume()
     setStatus('speaking')
-  }, [supported])
+  }, [supported, speakChunk])
+
+  /**
+   * Salta de tramo (botones siguiente/anterior de la pantalla de bloqueo y del
+   * menu). Corta el tramo que suena sin tirar el audio ya bajado: el siguiente
+   * suele estar precargado.
+   */
+  const jump = useCallback(
+    (dir: 'next' | 'previous') => {
+      if (!supported || cancelledRef.current) return
+      if (statusRef.current !== 'speaking' && statusRef.current !== 'paused') return
+      // Con la tanda siguiente en camino no se salta: otro pedido avanzaria de
+      // seccion en paralelo y la tanda en vuelo se perderia sin leerse.
+      if (requestGenRef.current !== null) return
+      const step = stepChunk(indexRef.current, chunksRef.current.length, dir)
+      resumeFromRef.current = null
+      generationRef.current++
+      if (engineRef.current === 'voz') {
+        const audio = audioRef.current
+        if (audio) {
+          audio.onended = null
+          audio.onerror = null
+          audio.onplaying = null
+          audio.pause()
+        }
+      } else {
+        window.speechSynthesis.cancel()
+        window.speechSynthesis.resume()
+      }
+      indexRef.current = step.index
+      speakChunk(step.index)
+    },
+    [supported, speakChunk]
+  )
+
+  const next = useCallback(() => jump('next'), [jump])
+  const previous = useCallback(() => jump('previous'), [jump])
+
+  /** Elegir con la lectura andando arma el plazo ya; con la lectura parada, al reproducir. */
+  const setSleepTimer = useCallback(
+    (option: SleepTimerOption) => {
+      sleepTimerRef.current = option
+      setSleepTimerState(option)
+      if (statusRef.current === 'speaking' || statusRef.current === 'paused') armSleepTimer(option)
+      else clearSleepTimeout()
+    },
+    [armSleepTimer, clearSleepTimeout]
+  )
+
+  // ---------------------------------------------------------- media session
+
+  const reading = status === 'speaking' || status === 'paused'
+  const mediaTitle = options.mediaInfo?.title
+  const mediaAuthor = options.mediaInfo?.author
+  const mediaChapter = options.mediaInfo?.chapter
+  const mediaArtwork = options.mediaInfo?.artworkUrl
+
+  useEffect(() => {
+    if (!reading || !mediaTitle || !hasMediaSession()) return
+    const session = navigator.mediaSession
+    session.metadata =
+      typeof MediaMetadata === 'undefined'
+        ? null
+        : new MediaMetadata(
+            buildMediaMetadataInit({ title: mediaTitle, author: mediaAuthor, chapter: mediaChapter, artworkUrl: mediaArtwork })
+          )
+    return () => {
+      session.metadata = null
+    }
+  }, [reading, mediaTitle, mediaAuthor, mediaChapter, mediaArtwork])
+
+  // Los handlers leen las funciones por ref: registrarlos de nuevo en cada
+  // render haria parpadear los botones de la notificacion.
+  const mediaActionsRef = useRef({ resume, pause, next, previous })
+  mediaActionsRef.current = { resume, pause, next, previous }
+
+  useEffect(() => {
+    if (!reading || !hasMediaSession()) return
+    const session = navigator.mediaSession
+    const handlers: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
+      ['play', () => mediaActionsRef.current.resume()],
+      ['pause', () => mediaActionsRef.current.pause()],
+      ['nexttrack', () => mediaActionsRef.current.next()],
+      ['previoustrack', () => mediaActionsRef.current.previous()],
+    ]
+    const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        session.setActionHandler(action, handler)
+      } catch {
+        // La especificacion manda tirar NotSupportedError si el navegador no
+        // ofrece esa accion: ese boton simplemente no aparece.
+      }
+    }
+    for (const [action, handler] of handlers) setHandler(action, handler)
+    return () => {
+      for (const [action] of handlers) setHandler(action, null)
+      session.playbackState = 'none'
+    }
+  }, [reading])
+
+  useEffect(() => {
+    if (!hasMediaSession()) return
+    navigator.mediaSession.playbackState = toPlaybackState(status)
+  }, [status])
 
   // The voz audio takes a speed change at once; a browser utterance only from the next chunk.
   useEffect(() => {
@@ -592,6 +857,7 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
       cache.forEach(audio => audio.then(url => URL.revokeObjectURL(url)).catch(() => {}))
       cache.clear()
       if (keepAliveRef.current) clearInterval(keepAliveRef.current)
+      if (sleepTimeoutRef.current) clearTimeout(sleepTimeoutRef.current)
     }
   }, [])
 
@@ -606,6 +872,10 @@ export function useTTS(language: string = 'en', options: TTSOptions = {}) {
     stop,
     pause,
     resume,
+    next,
+    previous,
+    sleepTimer,
+    setSleepTimer,
     selectVoice,
     changeRate,
     previewVoice,

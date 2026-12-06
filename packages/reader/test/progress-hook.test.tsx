@@ -35,6 +35,18 @@ describe('useReadingProgress', () => {
     expect(localStorage.getItem(progressCacheKey(PREFIX, 'b1'))).toBeNull()
   })
 
+  // P6: el temporizador de la voz alta guarda con flush('interval'); con la
+  // posicion todavia no medible no se persiste nada, igual que al salir.
+  it('ignores positions until the reader can measure, also on the interval flush the sleep timer uses', async () => {
+    const onProgress = vi.fn()
+    const { result } = renderHook(() => useReadingProgress({ bookId: 'b1', onProgress, storagePrefix: PREFIX }))
+    act(() => result.current.report('epubcfi(/6/4!/4/2)', 7))
+    await act(() => result.current.flush('interval'))
+    await act(() => result.current.flush())
+    expect(onProgress).not.toHaveBeenCalled()
+    expect(localStorage.getItem(progressCacheKey(PREFIX, 'b1'))).toBeNull()
+  })
+
   it('keeps a failed write dirty on the device and reports the error', async () => {
     const onProgress = vi.fn(async () => { throw new Error('down') })
     vi.spyOn(console, 'error').mockImplementation(() => {})

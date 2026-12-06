@@ -89,6 +89,8 @@ fills its parent: give the parent a height.
 | `src` | `string` | URL of the file. |
 | `bookId` | `string` | Keys the progress cache, the offline file and the OCR cache. |
 | `title` | `string` | Shown in the header. |
+| `author` | `string` | Shown on the lock screen while reading aloud (EPUB). |
+| `coverUrl` | `string` | Public URL of the cover: lock-screen artwork while reading aloud (EPUB). Needs `img-src`. |
 | `format` | `'pdf' \| 'epub'` | `Reader` only. Overrides detection by extension. |
 | `initialProgress` | `{ locator, percent, updatedAt?, deviceId? } \| null` | The last stored position. `null`: none stored. Leave it out without a backend. |
 | `onProgress` | `(event) => Promise<{ updatedAt? } \| void>` | Persists the position. See below. |
@@ -154,7 +156,7 @@ must allow:
 | `worker-src` | `'self' blob:` | pdf.js and tesseract workers. |
 | `script-src` | `'self' 'wasm-unsafe-eval'` | pdf.js image decoders and the tesseract core are WebAssembly. If your server also sends the CSP on the worker files, the same applies there. |
 | `connect-src` | `'self'` plus the origin of every book URL | pdf.js and epubjs fetch the file; tesseract fetches its language data from `assetBaseUrl`. Add whatever `onProgress`, `translate` and `speechVoice` call. |
-| `img-src` | `'self' blob: data:` | PDF figures are cropped to blob URLs; EPUB images. |
+| `img-src` | `'self' blob: data:` | PDF figures are cropped to blob URLs; EPUB images. Add the origin of `coverUrl` for the lock-screen artwork. |
 | `frame-src` | `'self' blob:` | epubjs renders each section in an iframe. |
 | `style-src` | `'self' 'unsafe-inline'` | Reading themes are injected as `<style>` and inline styles. |
 | `style-src` / `font-src` | `https://fonts.googleapis.com` / `https://fonts.gstatic.com` | Only with `googleFonts` (default). Pass `googleFonts={false}` to drop them. |
@@ -169,6 +171,31 @@ cached. Make sure `tetsu-reader-assets` ran with the languages you set in
 
 EPUB content runs in same-origin iframes with scripts disabled
 (`allowScriptedContent: false`): an uploaded book cannot run code in your origin.
+
+## Read aloud
+
+EPUB only. The voice menu (the reader's menu, "Voice and speed") offers the
+system voices (Web Speech) and, with `speechVoice`, a remote voice.
+
+- **Lock screen and headphones.** While reading, the reader registers Media
+  Session: title, `author`, the current chapter (from the table of contents)
+  and `coverUrl` as artwork, with play, pause, next passage and previous
+  passage. Next on the last passage reads on; previous on the first one
+  restarts it. While reading, the voice menu offers the same previous and next
+  passage buttons.
+- **Sleep timer.** Off, end of chapter, 15, 30 or 60 minutes. When it fires,
+  reading pauses (it does not stop) and the position is flushed through
+  `onProgress`, the usual path: a position the reader cannot measure yet is
+  still not saved. End of chapter pauses right before the next section. Stop
+  and switching books cancel it; it is not stored. While it is set, a timer
+  icon next to play/pause says so. Next and previous are ignored while the
+  next section is being fetched, so no text is skipped.
+- **Background limits.** System voices stop when the screen locks, in every
+  browser. The remote voice is an `<audio>` element and may keep playing; that
+  is up to the browser and is not measured on iOS yet. The voice menu warns
+  when the chosen voice cannot keep reading with the screen locked (a system
+  voice, or no Media Session). Moving to the next section with the page hidden
+  may also be delayed by the browser.
 
 ## Styling
 
