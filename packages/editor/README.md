@@ -97,7 +97,7 @@ Without collaboration:
 | `CollaborativeEditor` | Milkdown on a `Y.Doc` (`doc`, `awareness`, `status`), Yjs undo history |
 | `MarkdownEditor` | The same editor on `initialMarkdown`, local undo history |
 | `PlainTextEditor` | The document as editable markdown (CodeMirror), through the `bridge` from `onReady` |
-| `EditorToolbar` | The formatting bar (already inside both editors unless `toolbar={false}`) |
+| `EditorToolbar` | The formatting bar (already inside both editors unless `toolbar={false}`). With the cursor in a table it adds row and column buttons: add below, add to the right, delete |
 | `SearchBar` | Find in document (shown by the editors with `searchOpen`) |
 | `SpellcheckSettings` | Dialog: on/off, auto-accent, language, ignored words |
 | `ImageLightbox` | Full-screen image viewer with zoom (images open in it on click) |

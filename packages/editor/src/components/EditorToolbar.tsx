@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { commandsCtx, editorViewCtx, schemaCtx, type CmdKey, type Editor } from '@milkdown/kit/core';
 import type { Ctx } from '@milkdown/kit/ctx';
 import { redoCommand, undoCommand } from '@milkdown/kit/plugin/history';
@@ -15,6 +15,8 @@ import {
   wrapInHeadingCommand,
   wrapInOrderedListCommand,
 } from '@milkdown/kit/preset/commonmark';
+import { addColAfterCommand, addRowAfterCommand } from '@milkdown/kit/preset/gfm';
+import { deleteColumn, deleteRow, isInTable, selectedRect } from '@milkdown/kit/prose/tables';
 import { redo as yRedo, undo as yUndo } from 'y-prosemirror';
 import { resolveLabels, type EditorLabels } from '../labels.js';
 import type { UploadImage } from '../plugins/image-upload.js';
@@ -74,7 +76,28 @@ interface ToolbarItem {
   icon: IconName;
   onClick: () => void;
   spin?: boolean;
+  disabled?: boolean;
 }
+
+interface TableContext {
+  canDeleteRow: boolean;
+  canDeleteColumn: boolean;
+}
+
+// A GFM table is one header row plus at least one body row, so the header row
+// and the last body row cannot go; neither can the last column.
+function readTableContext(ctx: Ctx): TableContext | null {
+  const { state } = ctx.get(editorViewCtx);
+  if (!isInTable(state)) return null;
+  const { top, bottom, left, right, map } = selectedRect(state);
+  return {
+    canDeleteRow: top > 0 && map.height - (bottom - top) >= 2,
+    canDeleteColumn: map.width - (right - left) >= 1,
+  };
+}
+
+const sameTableContext = (a: TableContext | null, b: TableContext | null) =>
+  a === b || (a !== null && b !== null && a.canDeleteRow === b.canDeleteRow && a.canDeleteColumn === b.canDeleteColumn);
 
 /** Formatting bar for an editor from this package. One row; scrolls sideways on narrow screens. */
 export function EditorToolbar({ getEditor, disabled, history = 'yjs', uploadImage, onOpenOutline, outlineOpen, labels: labelOverrides }: EditorToolbarProps) {
@@ -83,9 +106,27 @@ export function EditorToolbar({ getEditor, disabled, history = 'yjs', uploadImag
   const [uploading, setUploading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const [tableContext, setTableContext] = useState<TableContext | null>(null);
+  const getEditorRef = useRef(getEditor);
+  getEditorRef.current = getEditor;
+
+  const refreshTableContext = useCallback(() => {
+    const next = getEditorRef.current()?.action(readTableContext) ?? null;
+    setTableContext((prev) => (sameTableContext(prev, next) ? prev : next));
+  }, []);
+
+  // ProseMirror moves the DOM selection on every cursor change, so this sees
+  // clicks, arrow keys and programmatic selections alike.
+  useEffect(() => {
+    document.addEventListener('selectionchange', refreshTableContext);
+    return () => document.removeEventListener('selectionchange', refreshTableContext);
+  }, [refreshTableContext]);
 
   const run = (action: (ctx: Ctx) => unknown) => {
     getEditor()?.action(action);
+    // Adding or deleting a row can leave the cursor where it was while what
+    // may be deleted changes: no selectionchange fires for that.
+    refreshTableContext();
   };
 
   const onImageSelected = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -129,6 +170,21 @@ export function EditorToolbar({ getEditor, disabled, history = 'yjs', uploadImag
     });
   }
 
+  const runTableEdit = (edit: typeof deleteRow) => () =>
+    run((ctx) => {
+      const view = ctx.get(editorViewCtx);
+      return edit(view.state, view.dispatch);
+    });
+
+  const tableItems: ToolbarItem[] = tableContext
+    ? [
+        { label: labels.addRowBelow, icon: 'tableRowAdd', onClick: command(addRowAfterCommand.key) },
+        { label: labels.addColumnRight, icon: 'tableColumnAdd', onClick: command(addColAfterCommand.key) },
+        { label: labels.deleteRow, icon: 'tableRowDelete', onClick: runTableEdit(deleteRow), disabled: !tableContext.canDeleteRow },
+        { label: labels.deleteColumn, icon: 'tableColumnDelete', onClick: runTableEdit(deleteColumn), disabled: !tableContext.canDeleteColumn },
+      ]
+    : [];
+
   const overflow: ToolbarItem[] = [
     { label: labels.checklist, icon: 'listChecks', onClick: () => run(toggleTaskListItem) },
     { label: labels.quote, icon: 'quote', onClick: command(wrapInBlockquoteCommand.key) },
@@ -153,13 +209,13 @@ export function EditorToolbar({ getEditor, disabled, history = 'yjs', uploadImag
     },
   ];
 
-  const renderButton = ({ label, icon, onClick, spin }: ToolbarItem) => (
+  const renderButton = ({ label, icon, onClick, spin, disabled: itemDisabled }: ToolbarItem) => (
     <button
       key={label}
       type="button"
       title={label}
       aria-label={label}
-      disabled={disabled}
+      disabled={disabled || itemDisabled}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       className="ted-toolbar__button"
@@ -189,6 +245,13 @@ export function EditorToolbar({ getEditor, disabled, history = 'yjs', uploadImag
           />
         )}
         {primary.map(renderButton)}
+        {tableItems.length > 0 && (
+          <>
+            <div className="ted-toolbar__divider" />
+            {tableItems.map(renderButton)}
+            <div className="ted-toolbar__divider" />
+          </>
+        )}
         <button
           type="button"
           title={showOverflow ? labels.fewerOptions : labels.moreOptions}
