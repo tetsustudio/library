@@ -99,13 +99,15 @@ fills its parent: give the parent a height.
 | `onExit` | `() => void` | The back button. Without it the button is hidden. |
 | `mode` | `'light' \| 'dark'` | Chrome mode (`dark` adds the tokens' `.dark` class) and default reading theme. Without it the reader follows the app's tokens. |
 | `assetBaseUrl` | `string` | Where `tetsu-reader-assets` copied the files. Default `/reader-assets`. |
-| `labels` | `Partial<ReaderLabels>` | UI strings. Missing keys fall back to English (`DEFAULT_LABELS`). `{name}` placeholders are kept. |
+| `labels` | `Partial<ReaderLabels>` | UI strings. Missing keys fall back to English (`DEFAULT_LABELS`). `{name}` placeholders are kept. Keys added after 0.1.0 (`LABEL_KEYS_ADDED_AFTER_0_1_0`) are optional even in a full `ReaderLabels`, so a typed label set keeps compiling across minor releases. |
 | `language` | `string` | UI language (`es`, `en`): read-aloud voice order and the default OCR language. Default `en`. |
 | `ocrLanguage` | `string` | Tesseract code(s), e.g. `spa` or `spa+eng`. Default `spa` for `es`, else `eng`. |
 | `storage` | `ReaderStorage` | Offline cache (book files, OCR results). |
 | `speechVoice` | `{ name, lang, synthesize(text, 'mp3' \| 'wav') }` | A remote read-aloud voice next to the browser ones (EPUB). |
 | `googleFonts` | `boolean` | Load the font picker's extra fonts from Google Fonts. Default `true`. |
 | `storagePrefix` | `string` | Prefix of the localStorage keys. Default `tetsu-reader`. |
+| `annotations` | `ReaderAnnotations` | Highlights and notes (EPUB). Without it there is no highlighting. See below. |
+| `initialLocator` | `string` | EPUB: open at this CFI (point or range) instead of the stored position, e.g. a highlight. |
 
 ### Progress
 
@@ -165,6 +167,40 @@ interface ReaderStorage {
 IndexedDB implementation (`idb` is an optional peer, so the main entry never
 imports it). It adds `putFile`, `deleteFile` and `listFiles` for the app's own
 "save offline" action.
+
+### Highlights and notes
+
+EPUB only, one color. Pass `annotations` and the reader offers "Highlight"
+when text is selected, paints the stored highlights, and opens a panel to
+write a note or delete a highlight when one is tapped.
+
+```ts
+interface ReaderAnnotation { id: string; locator: string; quote: string; note: string | null }
+
+interface ReaderAnnotations {
+  load(bookId: string): Promise<ReaderAnnotation[]>
+  // no `id`: a new highlight; with `id`: only the note changes
+  save(draft: { bookId: string; id?: string; locator: string; quote: string; note: string | null }): Promise<ReaderAnnotation>
+  remove(id: string, bookId: string): Promise<void>
+}
+```
+
+- `locator` is an EPUB CFI range (`epubcfi(/6/4!/4,/2/1:0,/2/1:9)`); `quote`
+  has its whitespace collapsed and is at most 4000 characters
+  (`ANNOTATION_QUOTE_MAX`); a note is at most 5000 (`ANNOTATION_NOTE_MAX`) and
+  an empty one is `null`.
+- Nothing is painted until `save` resolves, and the reader never sends dates:
+  stamp them on the server.
+- If `load` throws (offline), the book opens without highlights and a short
+  message says so. If `save` or `remove` throw, a message shows and nothing
+  changes.
+- `isRangeCfi(cfi)` tells a range CFI from a point, and `rangeStartCfi(cfi)`
+  returns the point where a range starts (a point is returned unchanged); both
+  are exported for the app's own validation and ordering.
+- Highlights are an SVG layer over the book (`rendition.annotations`): the
+  book's document is not changed and stays without scripts.
+- While translation is on, or while read aloud marks a passage, a selection
+  cannot be highlighted: the document text is not the book's then.
 
 ### Translation
 

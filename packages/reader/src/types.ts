@@ -73,6 +73,40 @@ export interface InitialSearch {
   sectionIndex?: number
 }
 
+/** A highlighted passage of an EPUB, with an optional note. */
+export interface ReaderAnnotation {
+  /** Id the app gave it when it was saved. */
+  id: string
+  /** EPUB CFI range of the passage: `epubcfi(/6/4!/4,/2/1:0,/2/1:9)`. */
+  locator: string
+  /** The highlighted text, whitespace collapsed. */
+  quote: string
+  note: string | null
+}
+
+/** What `annotations.save` receives: without `id` it is a new highlight, with `id` only the note changes. */
+export interface ReaderAnnotationDraft {
+  bookId: string
+  id?: string
+  locator: string
+  quote: string
+  note: string | null
+}
+
+/**
+ * Highlights and notes, stored by the app (EPUB only). Without it the reader
+ * offers no highlighting. The reader never sends dates: the app's backend
+ * stamps them.
+ */
+export interface ReaderAnnotations {
+  /** The highlights of the book. Throwing leaves the book readable, without highlights painted. */
+  load(bookId: string): Promise<ReaderAnnotation[]>
+  /** Create a highlight (no `id`) or change its note (`id`). Resolves to what was stored. Throwing shows an error. */
+  save(draft: ReaderAnnotationDraft): Promise<ReaderAnnotation>
+  /** Delete a highlight. Throwing shows an error and keeps it. */
+  remove(id: string, bookId: string): Promise<void>
+}
+
 export interface ReaderProps {
   /** URL of the book file (same origin or allowed by `connect-src`). */
   src: string
@@ -133,6 +167,14 @@ export interface ReaderProps {
   googleFonts?: boolean
   /** Prefix of the localStorage keys (settings, device id, progress cache). Default `tetsu-reader`. */
   storagePrefix?: string
+  /** Highlights and notes (EPUB). Without it there is no highlighting. */
+  annotations?: ReaderAnnotations
+  /**
+   * Open the EPUB at this CFI (a point or a range) instead of the stored
+   * position, e.g. to go to a highlighted passage. The position is then saved
+   * as usual from there.
+   */
+  initialLocator?: string
 }
 
 export type ReaderFormat = 'pdf' | 'epub'

@@ -16,6 +16,12 @@ export {
   type RemoteProgress,
 } from './lib/progress.js'
 export { tesseractWorkerOptions, type OcrPaths } from './lib/ocr.js'
+export {
+  ANNOTATION_NOTE_MAX,
+  ANNOTATION_QUOTE_MAX,
+  isRangeCfi,
+  rangeStartCfi,
+} from './lib/annotations.js'
 export type {
   InitialProgress,
   InitialSearch,
@@ -25,6 +31,9 @@ export type {
   ReaderMode,
   ReaderPosition,
   ReaderProgressEvent,
+  ReaderAnnotation,
+  ReaderAnnotationDraft,
+  ReaderAnnotations,
   ReaderProps,
   ReaderSpeechVoice,
   ReaderStorage,
