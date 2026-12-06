@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 // Paths from Lucide (ISC license, https://lucide.dev), inlined so the package
-// has no icon dependency.
+// has no icon dependency. The four table icons are drawn in the same style.
 const PATHS = {
   bold: <path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8" />,
   italic: (
@@ -145,6 +145,32 @@ const PATHS = {
       <path d="m6 16 6-12 6 12" />
       <path d="M8 12h8" />
       <path d="m16 20 2 2 4-4" />
+    </>
+  ),
+  tableRowAdd: (
+    <>
+      <rect width="18" height="7" x="3" y="3" rx="1" />
+      <path d="M12 14v7" />
+      <path d="M8.5 17.5h7" />
+    </>
+  ),
+  tableRowDelete: (
+    <>
+      <rect width="18" height="7" x="3" y="3" rx="1" />
+      <path d="M8.5 17.5h7" />
+    </>
+  ),
+  tableColumnAdd: (
+    <>
+      <rect width="7" height="18" x="3" y="3" rx="1" />
+      <path d="M14 12h7" />
+      <path d="M17.5 8.5v7" />
+    </>
+  ),
+  tableColumnDelete: (
+    <>
+      <rect width="7" height="18" x="3" y="3" rx="1" />
+      <path d="M14 12h7" />
     </>
   ),
 } satisfies Record<string, ReactNode>;

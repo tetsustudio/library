@@ -1,6 +1,6 @@
 {
   "name": "@tetsustudio/editor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tetsu markdown editor: a collaborative Milkdown editor on a Y.Doc you provide, a plain-text markdown mode, toolbar, search and an nspell spellchecker, with adapters for image upload, storage, dictionaries and labels.",
   "license": "MIT",
   "type": "module",

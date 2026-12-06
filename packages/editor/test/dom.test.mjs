@@ -126,3 +126,67 @@ test('the spellchecker underlines a misspelled word once its dictionary loads fr
   assert.equal(view.container.querySelector('.ted-spell-error'), null);
   await view.unmount();
 });
+
+// Rows of cell texts in the first markdown table, without the |---| separator.
+// Milkdown writes an empty cell as `<br />`; read back as ''.
+const tableCells = (md) =>
+  md
+    .split('\n')
+    .filter((line) => line.startsWith('|') && !/^\|[\s:|-]+\|$/.test(line))
+    .map((line) => line.slice(1, -1).split('|').map((cell) => cell.trim().replace(/^<br \/>$/, '')));
+
+async function mountTable(markdown) {
+  let api = null;
+  const view = await mount(h(MarkdownEditor, { initialMarkdown: markdown, onReady: (a) => (api = a), spellcheck: false, storage: createMemoryStorage() }));
+  await until(() => api !== null);
+  const { editorViewCtx } = await import('@milkdown/kit/core');
+  const { TextSelection } = await import('@milkdown/kit/prose/state');
+  // Puts the cursor inside the text `text` and lets the toolbar see it.
+  const placeCursor = async (text) => {
+    await act(async () => {
+      api.editor.action((ctx) => {
+        const pmView = ctx.get(editorViewCtx);
+        let target = null;
+        pmView.state.doc.descendants((node, pos) => {
+          if (target === null && node.isText && node.text === text) target = pos + 1;
+        });
+        pmView.dispatch(pmView.state.tr.setSelection(TextSelection.create(pmView.state.doc, target)));
+      });
+      document.dispatchEvent(new window.Event('selectionchange'));
+    });
+  };
+  const button = (label) => view.container.querySelector(`button[aria-label="${label}"]`);
+  const click = (label) => act(async () => button(label).click());
+  return { view, api: () => api, placeCursor, button, click };
+}
+
+test('the toolbar adds a row below and a column to the right of the cell with the cursor, and only shows those buttons inside a table', async () => {
+  const t = await mountTable('before\n\n| a | b |\n| - | - |\n| 1 | 2 |\n');
+  await t.placeCursor('before');
+  assert.equal(t.button('Add row below'), null);
+  assert.equal(t.button('Add column to the right'), null);
+  await t.placeCursor('1');
+  await t.click('Add row below');
+  assert.deepEqual(tableCells(t.api().getMarkdown()), [['a', 'b'], ['1', '2'], ['', '']]);
+  await t.placeCursor('a');
+  await t.click('Add column to the right');
+  assert.deepEqual(tableCells(t.api().getMarkdown()), [['a', '', 'b'], ['1', '', '2'], ['', '', '']]);
+  await t.view.unmount();
+});
+
+test('the toolbar deletes the row and the column of the cell with the cursor, but never the header row, the last body row or the last column', async () => {
+  const t = await mountTable('| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n');
+  await t.placeCursor('a');
+  assert.equal(t.button('Delete row').disabled, true);
+  await t.placeCursor('3');
+  await t.click('Delete row');
+  assert.deepEqual(tableCells(t.api().getMarkdown()), [['a', 'b'], ['1', '2']]);
+  await t.placeCursor('1');
+  assert.equal(t.button('Delete row').disabled, true);
+  await t.placeCursor('2');
+  await t.click('Delete column');
+  assert.deepEqual(tableCells(t.api().getMarkdown()), [['a'], ['1']]);
+  await t.placeCursor('1');
+  assert.equal(t.button('Delete column').disabled, true);
+  await t.view.unmount();
+});

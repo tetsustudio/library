@@ -22,6 +22,10 @@ export interface EditorLabels {
   moreOptions: string;
   fewerOptions: string;
   outline: string;
+  addRowBelow: string;
+  addColumnRight: string;
+  deleteRow: string;
+  deleteColumn: string;
   // Search
   searchPlaceholder: string;
   searchNoResults: string;
@@ -82,6 +86,10 @@ export const defaultLabels: EditorLabels = {
   moreOptions: 'More options',
   fewerOptions: 'Fewer options',
   outline: 'Outline',
+  addRowBelow: 'Add row below',
+  addColumnRight: 'Add column to the right',
+  deleteRow: 'Delete row',
+  deleteColumn: 'Delete column',
   searchPlaceholder: 'Search in document',
   searchNoResults: 'No results',
   searchCount: (current, total) => `${current} of ${total}`,
@@ -137,6 +145,10 @@ export const esLabels: EditorLabels = {
   moreOptions: 'Más opciones',
   fewerOptions: 'Menos opciones',
   outline: 'Índice',
+  addRowBelow: 'Agregar fila abajo',
+  addColumnRight: 'Agregar columna a la derecha',
+  deleteRow: 'Eliminar fila',
+  deleteColumn: 'Eliminar columna',
   searchPlaceholder: 'Buscar en la nota',
   searchNoResults: 'Sin resultados',
   searchCount: (current, total) => `${current} de ${total}`,
