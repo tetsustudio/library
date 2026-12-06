@@ -8,6 +8,7 @@ import {
   Maximize2, Minimize2, Check, MoreVertical, Search, X, Languages
 } from 'lucide-react'
 import { searchBook, MIN_QUERY_LENGTH, type BookSearchHit } from '../lib/book-search.js'
+import { createProgressHold, normalizeInitialSearch, pickSearchHit } from '../lib/initial-search.js'
 import { useReaderContext, useTranslation } from '../context.js'
 import { format, formatRelativeTime } from '../labels.js'
 import { SyncStatusIndicator } from './ui/sync-status-indicator.js'
@@ -331,7 +332,7 @@ function removeHighlight(doc: Document) {
   doc.body?.normalize()
 }
 
-export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, author, coverUrl, initialProgress, onProgress, onExit, mode }: EpubReaderProps) => {
+export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, author, coverUrl, initialProgress, initialSearch, onProgress, onExit, mode }: EpubReaderProps) => {
   const { t, language, labels } = useTranslation()
   const { storage, translate: translateAdapter, storagePrefix, googleFonts } = useReaderContext()
   const labelsRef = useRef(labels)
@@ -346,6 +347,8 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
   const [showMenu, setShowMenu] = useState(false)
   const [showVoices, setShowVoices] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
+  // Las locations ya estan: la posicion se puede medir (y guardar).
+  const [measurable, setMeasurable] = useState(false)
   const [showTranslate, setShowTranslate] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const [toc, setToc] = useState<TocItem[]>([])
@@ -379,6 +382,10 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
   const readerContainerRef = useRef<HTMLDivElement>(null)
   const bookRef = useRef<any>(null)
   const renditionRef = useRef<any>(null)
+  // Despues del salto de `initialSearch` la posicion no se guarda hasta que
+  // la persona se mueva por su cuenta: abrir un resultado no es leer ahi, y
+  // la posicion guardada del libro tiene que quedar como estaba.
+  const [progressHold] = useState(createProgressHold)
   const isResizingRef = useRef(false)
   /**
    * El ancho de la ventana la ultima vez que se rearmo el layout.
@@ -958,6 +965,10 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
       const doc = contents.document
       if (doc) {
         injectStyles(doc)
+
+        // Tocar, scrollear o teclear dentro del libro es moverse por cuenta
+        // propia: desde ahi la posicion se guarda de nuevo.
+        progressHold.listen(doc)
         
         // Inject Google Fonts link in iframe if not present
         if (googleFontsRef.current) injectGoogleFonts(doc, 'google-fonts-iframe')
@@ -1035,6 +1046,12 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
         percent = epubPercent * 100
       } else if (bookSpine && bookSpine.length > 0 && typeof location.start.index === 'number') {
         percent = (location.start.index / bookSpine.length) * 100
+      }
+
+      // Lo que se ve despues del salto de `initialSearch` no se guarda.
+      if (progressHold.held) {
+        setProgressPercent(Math.min(100, Math.max(0, percent)))
+        return
       }
 
       // El hook ignora esto hasta que las locations existan, que es cuando el
@@ -1132,6 +1149,7 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
     const afterLocations = () => {
       if (cancelled) return
       setLocationsReady(true)
+      setMeasurable(true)
       const loc = rendition.currentLocation() as any
       const pct = loc?.start?.percentage
       if (typeof pct === 'number' && !isNaN(pct)) {
@@ -1148,7 +1166,10 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
       }).catch((err: any) => {
         console.error('Error generating locations:', err)
         show()
-        if (!cancelled) setLocationsReady(true)
+        if (!cancelled) {
+          setLocationsReady(true)
+          setMeasurable(true)
+        }
       })
     } else {
       show()
@@ -1156,7 +1177,10 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
         console.error('Error generating locations:', err)
         // Aun sin locations conviene poder guardar: mejor un porcentaje
         // aproximado que perder la posicion del todo.
-        if (!cancelled) setLocationsReady(true)
+        if (!cancelled) {
+          setLocationsReady(true)
+          setMeasurable(true)
+        }
       })
     }
 
@@ -1316,10 +1340,10 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
   const [searchProgress, setSearchProgress] = useState(0)
   const searchSignalRef = useRef<{ cancelled: boolean } | null>(null)
 
-  const runSearch = useCallback(async () => {
+  const runSearch = useCallback(async (query: string = searchQuery, loose = false): Promise<BookSearchHit[] | null> => {
     const book = bookRef.current
-    if (!book) return
-    if (searchQuery.trim().length < MIN_QUERY_LENGTH) return
+    if (!book) return null
+    if (query.trim().length < MIN_QUERY_LENGTH) return null
 
     // Una busqueda en curso se cancela: cargar y descargar secciones es lo
     // caro, y dos recorridos a la vez sobre el mismo libro se pisan.
@@ -1330,13 +1354,16 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
     setSearching(true)
     setSearchProgress(0)
     try {
-      const hits = await searchBook(book, searchQuery, {
+      const hits = await searchBook(book, query, {
         signal,
+        loose,
         onProgress: (done, total) => {
           if (!signal.cancelled) setSearchProgress(total ? Math.round((done / total) * 100) : 0)
         },
       })
-      if (!signal.cancelled) setSearchHits(hits)
+      if (signal.cancelled) return null
+      setSearchHits(hits)
+      return hits
     } finally {
       if (!signal.cancelled) setSearching(false)
     }
@@ -1358,6 +1385,39 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
       console.warn('No se pudo abrir el resultado de la busqueda:', e)
     }
   }, [closeSearch])
+
+  // Busqueda inicial (`initialSearch`): la app llega desde una busqueda en
+  // toda la biblioteca. Espera a que la posicion se pueda medir: buscar carga
+  // y descarga secciones, y hacerlo mientras `locations.generate()` recorre el
+  // mismo libro los pisa. Abre el panel con la frase, busca y va al resultado
+  // de la seccion pedida dejando el panel abierto, para que se vean los demas.
+  // Busca por palabras (`loose`), como el indice de la app: la frase que la
+  // app encontro con la puntuacion de por medio se encuentra aca tambien.
+  // No toca la posicion guardada: el salto no se guarda (`progressHold`)
+  // hasta que la persona se mueve por su cuenta.
+  const initialSearchRef = useRef(normalizeInitialSearch(initialSearch))
+  useEffect(() => {
+    const pending = initialSearchRef.current
+    if (!measurable || !pending) return
+    initialSearchRef.current = null
+    setSearchQuery(pending.query)
+    setShowSearch(true)
+    void (async () => {
+      const hits = await runSearch(pending.query, true)
+      const target = hits ? pickSearchHit(hits, pending.sectionIndex) : null
+      if (!target) return
+      progressHold.hold()
+      try {
+        await renditionRef.current?.display(target.cfi)
+      } catch (e) {
+        console.warn('No se pudo abrir el resultado de la busqueda inicial:', e)
+      }
+    })()
+  }, [measurable, runSearch])
+
+  // Afuera del libro (el panel, la barra, el teclado) tambien cuenta como
+  // moverse por cuenta propia.
+  useEffect(() => progressHold.listen(window), [progressHold])
 
   // Cerrar el menu al tocar afuera. Sin esto, en un telefono queda abierto
   // tapando el texto hasta que se acierta el boton otra vez.

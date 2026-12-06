@@ -94,6 +94,7 @@ fills its parent: give the parent a height.
 | `format` | `'pdf' \| 'epub'` | `Reader` only. Overrides detection by extension. |
 | `initialProgress` | `{ locator, percent, updatedAt?, deviceId? } \| null` | The last stored position. `null`: none stored. Leave it out without a backend. |
 | `onProgress` | `(event) => Promise<{ updatedAt? } \| void>` | Persists the position. See below. |
+| `initialSearch` | `{ query, sectionIndex? } \| null` | Open the book with a search loaded (EPUB). See below. |
 | `translate` | `(text, targetLang, sourceLang) => Promise<string>` | Without it the translate feature is hidden. |
 | `onExit` | `() => void` | The back button. Without it the button is hidden. |
 | `mode` | `'light' \| 'dark'` | Chrome mode (`dark` adds the tokens' `.dark` class) and default reading theme. Without it the reader follows the app's tokens. |
@@ -123,6 +124,32 @@ A position is `{ locator, percent }`: an EPUB CFI or `page:N` for PDF, and 0–1
   this device has unsent changes more than 5% away, the reader asks which one
   to keep.
 - Without `onProgress` the reader is local: localStorage is the store.
+
+### Initial search
+
+`initialSearch` opens an EPUB with its search panel already loaded, for an app
+that found a phrase in its own full-text index (glimpse's library search).
+
+- `query` is trimmed; under 3 characters nothing happens, over 200 it is cut.
+- `sectionIndex` is where the app found the first match, counted among the
+  linear spine items (0 the first). The reader goes to the first match from
+  that section on, or to the first match of the book when there is none.
+- It waits until the position can be measured (`locations.generate()` done),
+  then runs the search and jumps, leaving the panel open with the results.
+- It searches by words, like a full-text index: whole words, in order, case
+  insensitive, with any punctuation or spacing between them. "mancha de cuyo"
+  finds "la Mancha, de cuyo" and "don t panic" finds "don't panic". Like the
+  panel's own search, a phrase split across two elements is not found.
+- It never changes `initialProgress`, and the jump itself is not saved: the
+  stored position stays as it was until the person moves on their own (a tap,
+  scroll, wheel or key, in the book or in the reader's chrome). From then on
+  progress is saved as usual, never before the position can be measured.
+- PDF ignores it for now.
+- Search hits (`BookSearchHit`) now carry `sectionIndex`, counted the same way.
+- The pure rules are exported for apps that want to validate before linking:
+  `normalizeInitialSearch(input)` (the trimmed, capped search or `null`),
+  `pickSearchHit(hits, sectionIndex?)` (which hit the jump goes to) and
+  `MAX_INITIAL_QUERY_LENGTH` (200).
 
 ### Storage
 
