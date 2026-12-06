@@ -1,5 +1,5 @@
 export { Reader, PdfReader, EpubReader, type AutoReaderProps } from './reader.js'
-export { DEFAULT_LABELS, format, formatRelativeTime, type ReaderLabels, type ReaderLabelKey } from './labels.js'
+export { DEFAULT_LABELS, LABEL_KEYS_ADDED_AFTER_0_1_0, format, formatRelativeTime, type ReaderLabels, type ReaderLabelKey, type ReaderLabelKeyAddedAfter010, type ResolvedReaderLabels } from './labels.js'
 export { TranslateUnconfiguredError } from './lib/translate.js'
 export { DEFAULT_ASSET_BASE_URL, resolveAssetUrls, type ReaderAssetUrls } from './lib/assets.js'
 export { detectFormat } from './lib/format.js'

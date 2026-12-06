@@ -79,6 +79,21 @@ export const DEFAULT_LABELS = {
   results: 'results',
   close: 'Close',
 
+  // Highlights and notes (EPUB)
+  highlight: 'Highlight',
+  cancel: 'Cancel',
+  highlightTitle: 'Highlight',
+  noteLabel: 'Note',
+  notePlaceholder: 'Add a note (optional)',
+  saveNote: 'Save note',
+  deleteHighlight: 'Delete highlight',
+  deleteHighlightConfirm: 'Delete this highlight and its note?',
+  deleteHighlightYes: 'Yes, delete',
+  highlightSaveError: 'The highlight could not be saved. Check your connection.',
+  noteSaveError: 'The note could not be saved. Try again.',
+  highlightDeleteError: 'The highlight could not be deleted. Try again.',
+  highlightsLoadError: 'Your highlights could not be loaded. They will show when you are back online.',
+
   // Translation
   translateMenuLabel: 'Translate',
   translateTitle: 'Translation',
@@ -134,8 +149,37 @@ export const DEFAULT_LABELS = {
   previousChunk: 'Previous passage',
 }
 
-export type ReaderLabels = typeof DEFAULT_LABELS
-export type ReaderLabelKey = keyof ReaderLabels
+/** Every label, resolved: what the reader uses after filling the gaps with `DEFAULT_LABELS`. */
+export type ResolvedReaderLabels = typeof DEFAULT_LABELS
+export type ReaderLabelKey = keyof ResolvedReaderLabels
+
+/**
+ * Keys added after 0.1.0. They are optional in `ReaderLabels`, so a consumer
+ * that declares a full `const labels: ReaderLabels = {...}` written for an
+ * earlier version keeps compiling after a minor release; the missing ones
+ * fall back to English. A new key goes here too, never as a required one.
+ */
+export const LABEL_KEYS_ADDED_AFTER_0_1_0 = [
+  'highlight',
+  'cancel',
+  'highlightTitle',
+  'noteLabel',
+  'notePlaceholder',
+  'saveNote',
+  'deleteHighlight',
+  'deleteHighlightConfirm',
+  'deleteHighlightYes',
+  'highlightSaveError',
+  'noteSaveError',
+  'highlightDeleteError',
+  'highlightsLoadError',
+] as const satisfies readonly ReaderLabelKey[]
+
+export type ReaderLabelKeyAddedAfter010 = (typeof LABEL_KEYS_ADDED_AFTER_0_1_0)[number]
+
+/** A full label set, as a consumer writes it: the keys added after 0.1.0 are optional. */
+export type ReaderLabels = Omit<ResolvedReaderLabels, ReaderLabelKeyAddedAfter010> &
+  Partial<Pick<ResolvedReaderLabels, ReaderLabelKeyAddedAfter010>>
 
 /** Fills `{name}` placeholders: `format('Page {page}', { page: 3 })` → `Page 3`. */
 export function format(template: string, values: Record<string, string | number>): string {
@@ -146,7 +190,7 @@ export function format(template: string, values: Record<string, string | number>
 
 /** "5 min ago" style text for a timestamp, with the reader's labels. */
 export function formatRelativeTime(
-  labels: ReaderLabels,
+  labels: Pick<ResolvedReaderLabels, 'timeUnknown' | 'timeJustNow' | 'timeMinutesAgo' | 'timeHoursAgo' | 'timeDaysAgo'>,
   dateString: string | null | undefined,
   now: Date = new Date()
 ): string {
