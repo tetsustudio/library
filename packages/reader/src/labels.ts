@@ -160,6 +160,13 @@ export type ReaderLabelKey = keyof ResolvedReaderLabels
  * fall back to English. A new key goes here too, never as a required one.
  */
 export const LABEL_KEYS_ADDED_AFTER_0_1_0 = [
+  'sleepTimer',
+  'sleepTimerOff',
+  'sleepTimerChapter',
+  'sleepTimerMinutes',
+  'backgroundUnsupported',
+  'nextChunk',
+  'previousChunk',
   'highlight',
   'cancel',
   'highlightTitle',
