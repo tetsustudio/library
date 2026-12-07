@@ -1,12 +1,12 @@
 'use client'
 
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
-import { DEFAULT_LABELS, type ReaderLabelKey, type ReaderLabels } from './labels.js'
+import { DEFAULT_LABELS, type ReaderLabelKey, type ResolvedReaderLabels } from './labels.js'
 import { resolveAssetUrls, type ReaderAssetUrls } from './lib/assets.js'
 import type { ReaderProps } from './types.js'
 
 export interface ReaderContextValue {
-  labels: ReaderLabels
+  labels: ResolvedReaderLabels
   t: (key: ReaderLabelKey) => string
   /** Two-letter base of the UI language: `es`, `en`… */
   language: string
@@ -25,7 +25,7 @@ export function defaultOcrLanguage(language: string): string {
 }
 
 export function buildReaderContext(props: Partial<ReaderProps>): ReaderContextValue {
-  const labels = { ...DEFAULT_LABELS, ...props.labels }
+  const labels: ResolvedReaderLabels = { ...DEFAULT_LABELS, ...props.labels }
   const language = (props.language || 'en').trim().toLowerCase().split(/[-_]/)[0] || 'en'
   return {
     labels,

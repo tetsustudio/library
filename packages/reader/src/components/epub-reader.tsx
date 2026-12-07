@@ -34,6 +34,9 @@ import type { ReaderProps, TocItem } from '../types.js'
 
 
 import { useReadingProgress } from '../hooks/use-reading-progress.js'
+import { useAnnotations } from '../hooks/use-annotations.js'
+import { AnnotationPanel } from './annotation-panel.js'
+import { rangeStartCfi } from '../lib/annotations.js'
 
 /**
  * Va a una posicion guardada. El `cfi` puede ser un CFI real, un
@@ -332,7 +335,7 @@ function removeHighlight(doc: Document) {
   doc.body?.normalize()
 }
 
-export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, author, coverUrl, initialProgress, initialSearch, onProgress, onExit, mode }: EpubReaderProps) => {
+export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, author, coverUrl, initialProgress, initialSearch, onProgress, onExit, mode, annotations: annotationsAdapter, initialLocator }: EpubReaderProps) => {
   const { t, language, labels } = useTranslation()
   const { storage, translate: translateAdapter, storagePrefix, googleFonts } = useReaderContext()
   const labelsRef = useRef(labels)
@@ -412,6 +415,19 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
     setLocationsReady,
     flush: flushProgress,
   } = useReadingProgress({ bookId, initialProgress, onProgress, storagePrefix })
+
+  // Subrayados y notas (solo con el adapter `annotations`).
+  const annotationsState = useAnnotations({
+    bookId,
+    adapter: annotationsAdapter,
+    rendition: renditionReady ? renditionRef.current : null,
+    ready: renditionReady && !isLoading,
+    theme,
+    canHighlight: !translationEnabled,
+    foreignClass: TTS_HIGHLIGHT_CLASS,
+  })
+  // `initialLocator` vale una vez, al abrir: despues manda la lectura.
+  const initialLocatorRef = useRef(initialLocator)
 
   // La UI del conflicto ya estaba escrita con estos nombres.
   const syncConflict = conflict ? { local: conflict.local, db: conflict.remote } : null
@@ -1138,7 +1154,9 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
     if (!rendition || !book) return
 
     let cancelled = false
-    const target = initialPosition?.cfi || ''
+    // Un pasaje pedido (ir a un subrayado) gana sobre la posicion guardada.
+    // Se abre en el punto donde empieza, no en el rango entero.
+    const target = (initialLocatorRef.current && rangeStartCfi(initialLocatorRef.current)) || initialPosition?.cfi || ''
 
     const show = () => {
       if (cancelled) return
@@ -2378,6 +2396,10 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
             onClick={(e) => { e.stopPropagation(); setActiveImageSrc(null); }}
           />
         </div>
+      )}
+
+      {annotationsState.enabled && (
+        <AnnotationPanel state={annotationsState} theme={theme} customColors={customColors} />
       )}
 
       {toastMessage && (
