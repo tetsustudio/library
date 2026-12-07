@@ -1,5 +1,11 @@
 # @tetsustudio/reader
 
+## 0.2.0
+
+### Minor Changes
+
+- Read aloud: lock-screen and headphone controls through Media Session (title, author, chapter and cover, with play, pause, next and previous passage) and a sleep timer (end of chapter, 15, 30 or 60 minutes) that pauses and flushes the position. New optional props `author` and `coverUrl`, and new labels `sleepTimer`, `sleepTimerOff`, `sleepTimerChapter`, `sleepTimerMinutes`, `backgroundUnsupported`, `nextChunk` and `previousChunk`: apps that pass a full translated `labels` object have to add them. `voicesNote` no longer says that reading stops when the screen locks (that is now `backgroundUnsupported`, shown only when it applies).
+
 ## 0.1.0
 
 ### Minor Changes

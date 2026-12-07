@@ -68,6 +68,13 @@ export interface ReaderProps {
   /** Stable id of the book: keys the progress cache, the offline file and the OCR cache. */
   bookId: string
   title: string
+  /** Author of the book. Shown on the lock screen while reading aloud (EPUB). */
+  author?: string
+  /**
+   * Public URL of the cover. Artwork on the lock screen while reading aloud
+   * (EPUB); the app's `img-src` has to allow it.
+   */
+  coverUrl?: string
   /** Last stored position. `null` means none stored; leave it out when there is no backend. */
   initialProgress?: InitialProgress | null
   /**

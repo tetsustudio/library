@@ -1,11 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Play, Square, Pause, Settings2 } from 'lucide-react'
+import { Play, Square, Pause, Settings2, Timer } from 'lucide-react'
 import { Button } from './ui/button.js'
-import { useTTS } from '../hooks/use-tts.js'
+import { useTTS, type RequestMoreContext } from '../hooks/use-tts.js'
+import { backgroundPlaybackAvailable, hasMediaSession, type TTSMediaInfo } from '../lib/media-session.js'
 import { useReaderContext, useTranslation } from '../context.js'
-import { TTSVoicesModal } from './tts-voices-modal.js'
+import { TTSVoicesModal, sleepTimerLabel } from './tts-voices-modal.js'
 
 /**
  * Los controles viven en la barra del lector, que tiene tema propio (claro,
@@ -25,9 +26,15 @@ interface TTSPlayerProps {
   /**
    * Que leer cuando se acaba lo que estaba a la vista. Devolver null termina.
    * Es lo que hace que el lector avance solo en vez de cortar al final de la
-   * pagina.
+   * pagina. Antes de pasar a la seccion siguiente tiene que llamar a
+   * `context.beforeSectionChange()`: si devuelve true, el temporizador pide
+   * pausar ahi y hay que devolver null sin avanzar.
    */
-  getMoreTextToRead?: () => Promise<string | null> | string | null
+  getMoreTextToRead?: (context: RequestMoreContext) => Promise<string | null> | string | null
+  /** Titulo, autor, capitulo y portada para la pantalla de bloqueo y los auriculares. */
+  mediaInfo?: TTSMediaInfo
+  /** Vencio el temporizador y la lectura quedo en pausa: guardar la posicion. */
+  onSleepTimerElapsed?: () => void
   /** Sobreescribe el estilo de los botones si el contenedor no es la barra. */
   buttonClassName?: string
   /**
@@ -45,6 +52,8 @@ export function TTSPlayer({
   getTextToRead,
   onTextChange,
   getMoreTextToRead,
+  mediaInfo,
+  onSleepTimerElapsed,
   buttonClassName = CONTROL_CLASS,
   showVoicesButton = true,
   voicesOpen,
@@ -55,9 +64,9 @@ export function TTSPlayer({
 
   const moreRef = useRef(getMoreTextToRead)
   moreRef.current = getMoreTextToRead
-  const requestMore = useCallback(() => moreRef.current?.() ?? null, [])
+  const requestMore = useCallback((context: RequestMoreContext) => moreRef.current?.(context) ?? null, [])
 
-  const tts = useTTS(language, { onRequestMore: requestMore, speechVoice })
+  const tts = useTTS(language, { onRequestMore: requestMore, speechVoice, mediaInfo, onSleepTimerElapsed })
   // Controlado o no, segun quien tenga el boton. Sin esto, mover la entrada al
   // menu del lector obligaria a duplicar el modal.
   const [internalOpen, setInternalOpen] = useState(false)
@@ -116,6 +125,19 @@ export function TTSPlayer({
             : <Play className={`h-5 w-5 ${tts.status === 'paused' ? 'text-brand' : ''}`} />}
         </Button>
 
+        {/* Con el temporizador armado, la barra lo dice: si no, una pausa
+            sola parece una falla. Hereda el color de la barra, como el resto. */}
+        {(tts.status === 'speaking' || tts.status === 'paused') && tts.sleepTimer !== 'off' && (
+          <span
+            role="img"
+            aria-label={`${t('sleepTimer')}: ${sleepTimerLabel(t, tts.sleepTimer)}`}
+            title={`${t('sleepTimer')}: ${sleepTimerLabel(t, tts.sleepTimer)}`}
+            className="inline-flex items-center opacity-70"
+          >
+            <Timer className="h-4 w-4" aria-hidden="true" />
+          </span>
+        )}
+
         {(tts.status === 'speaking' || tts.status === 'paused') && (
           <Button
             variant="ghost"
@@ -151,6 +173,12 @@ export function TTSPlayer({
           onSelectVoice={tts.selectVoice}
           onChangeRate={tts.changeRate}
           onPreview={tts.previewVoice}
+          sleepTimer={tts.sleepTimer}
+          onSleepTimerChange={tts.setSleepTimer}
+          backgroundAvailable={backgroundPlaybackAvailable(tts.voiceId, hasMediaSession())}
+          reading={tts.status === 'speaking' || tts.status === 'paused'}
+          onNext={tts.next}
+          onPrevious={tts.previous}
         />
       )}
     </>

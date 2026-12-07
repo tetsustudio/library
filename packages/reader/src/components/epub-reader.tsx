@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Button } from './ui/button.js'
 import {
   ArrowLeft, Settings, Settings2, Menu, BookOpen,
@@ -12,6 +12,8 @@ import { useReaderContext, useTranslation } from '../context.js'
 import { format, formatRelativeTime } from '../labels.js'
 import { SyncStatusIndicator } from './ui/sync-status-indicator.js'
 import { TTSPlayer } from './tts-player.js'
+import type { RequestMoreContext } from '../hooks/use-tts.js'
+import { chapterForSection } from '../lib/media-session.js'
 import {
   buildSearchIndex,
   locateChunk,
@@ -329,7 +331,7 @@ function removeHighlight(doc: Document) {
   doc.body?.normalize()
 }
 
-export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, initialProgress, onProgress, onExit, mode }: EpubReaderProps) => {
+export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, author, coverUrl, initialProgress, onProgress, onExit, mode }: EpubReaderProps) => {
   const { t, language, labels } = useTranslation()
   const { storage, translate: translateAdapter, storagePrefix, googleFonts } = useReaderContext()
   const labelsRef = useRef(labels)
@@ -347,6 +349,9 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, init
   const [showTranslate, setShowTranslate] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const [toc, setToc] = useState<TocItem[]>([])
+  /** La seccion visible, para nombrar el capitulo en la pantalla de bloqueo. */
+  const [sectionHref, setSectionHref] = useState<string | undefined>(undefined)
+  const chapter = useMemo(() => chapterForSection(toc, sectionHref), [toc, sectionHref])
 
   const [fileError, setFileError] = useState(false)
 
@@ -1018,6 +1023,7 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, init
         lastSectionIndex = sectionIndex
         highlightCursorRef.current = 0
       }
+      if (typeof location.start.href === 'string') setSectionHref(location.start.href)
 
       const cfi = location.start.cfi
       const bookLocs = (book as any).locations
@@ -1508,7 +1514,7 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, init
   }, [getVisibleText])
 
   /** Avanza el scroll y devuelve lo nuevo que quedo a la vista. */
-  const getMoreTextToRead = useCallback(async (): Promise<string | null> => {
+  const getMoreTextToRead = useCallback(async (context: RequestMoreContext): Promise<string | null> => {
     const rendition = renditionRef.current
     if (!rendition) return null
 
@@ -1526,7 +1532,9 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, init
       if (ahead) return ahead
     }
 
-    // Se acabo la seccion: recien ahora se pasa a la siguiente.
+    // Se acabo la seccion: recien ahora se pasa a la siguiente. Antes, el
+    // temporizador ("fin del capitulo") puede pedir pausar aca, sin avanzar.
+    if (context.beforeSectionChange()) return null
     await rendition.next()
     // epubjs resuelve `next()` antes de que el contenido nuevo este medido.
     await new Promise(resolve => setTimeout(resolve, 150))
@@ -1706,9 +1714,13 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, init
             barra de un telefono no entran, y sumar el buscador eran siete. */}
         <div className="flex items-center gap-1 md:gap-2">
           <div>
+            {/* La key reinicia la voz y su temporizador al cambiar de libro. */}
             <TTSPlayer
+              key={bookId}
               getTextToRead={getTextToRead}
               getMoreTextToRead={getMoreTextToRead}
+              mediaInfo={{ title: bookTitle, author, chapter, artworkUrl: coverUrl }}
+              onSleepTimerElapsed={() => void flushProgress('interval')}
               onTextChange={highlightSpokenText}
               showVoicesButton={false}
               voicesOpen={showVoices}

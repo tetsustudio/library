@@ -123,9 +123,15 @@ export const DEFAULT_LABELS = {
   playSample: 'Play sample',
   needsConnection: ' · needs a connection',
   noVoices: 'No system voices available. On Android you add them from Settings → Accessibility → Text-to-speech.',
-  voicesNote:
-    'These are your system voices: nothing is downloaded and they work offline. Playback stops when the screen locks.',
+  voicesNote: 'These are your system voices: nothing is downloaded and they work offline.',
   serverVoiceNote: ' The server voice is generated remotely: the text being read is sent there.',
+  sleepTimer: 'Sleep timer',
+  sleepTimerOff: 'Off',
+  sleepTimerChapter: 'End of chapter',
+  sleepTimerMinutes: '{n} min',
+  backgroundUnsupported: 'With this voice, reading stops when the screen locks.',
+  nextChunk: 'Next passage',
+  previousChunk: 'Previous passage',
 }
 
 export type ReaderLabels = typeof DEFAULT_LABELS

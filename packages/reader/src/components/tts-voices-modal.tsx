@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X, Play, Check } from 'lucide-react'
+import { X, Play, Check, SkipBack, SkipForward } from 'lucide-react'
 import { useTranslation } from '../context.js'
+import { format, type ReaderLabelKey } from '../labels.js'
 import { VOZ_VOICE_ID, type TTSVoice } from '../hooks/use-tts.js'
+import { SLEEP_TIMER_OPTIONS, type SleepTimerOption } from '../lib/sleep-timer.js'
+import { Button } from './ui/button.js'
 
 interface TTSVoicesModalProps {
   isOpen: boolean
@@ -15,6 +18,31 @@ interface TTSVoicesModalProps {
   onSelectVoice: (id: string) => void
   onChangeRate: (rate: number) => void
   onPreview: (id: string) => void
+  sleepTimer: SleepTimerOption
+  onSleepTimerChange: (option: SleepTimerOption) => void
+  /** La voz elegida puede seguir con la pantalla bloqueada (ver `backgroundPlaybackAvailable`). */
+  backgroundAvailable: boolean
+  /** Hay una lectura en curso: se ofrecen los saltos de tramo. */
+  reading: boolean
+  onNext: () => void
+  onPrevious: () => void
+}
+
+/** El texto de una opcion del temporizador (lo usan el menu y el indicador de la barra). */
+export function sleepTimerLabel(t: (key: ReaderLabelKey) => string, option: SleepTimerOption): string {
+  if (option === 'off') return t('sleepTimerOff')
+  if (option === 'chapter') return t('sleepTimerChapter')
+  return format(t('sleepTimerMinutes'), { n: option })
+}
+
+/** A que opcion del temporizador lleva una tecla (con vuelta en los extremos), o null. */
+function timerKeyTarget(key: string, index: number): number | null {
+  const last = SLEEP_TIMER_OPTIONS.length - 1
+  if (key === 'ArrowRight' || key === 'ArrowDown') return index === last ? 0 : index + 1
+  if (key === 'ArrowLeft' || key === 'ArrowUp') return index === 0 ? last : index - 1
+  if (key === 'Home') return 0
+  if (key === 'End') return last
+  return null
 }
 
 export const TTSVoicesModal = ({
@@ -26,6 +54,12 @@ export const TTSVoicesModal = ({
   onSelectVoice,
   onChangeRate,
   onPreview,
+  sleepTimer,
+  onSleepTimerChange,
+  backgroundAvailable,
+  reading,
+  onNext,
+  onPrevious,
 }: TTSVoicesModalProps) => {
   const { t } = useTranslation()
   const [mounted, setMounted] = useState(false)
@@ -43,6 +77,7 @@ export const TTSVoicesModal = ({
   if (!isOpen || !mounted) return null
 
   const hasVoz = voices.some(v => v.id === VOZ_VOICE_ID)
+  const timerLabel = (option: SleepTimerOption) => sleepTimerLabel(t, option)
 
   return createPortal(
     <div className="trd-root">
@@ -77,6 +112,62 @@ export const TTSVoicesModal = ({
             className="w-full accent-brand"
           />
         </div>
+
+        <div className="shrink-0 border-b border-border p-4">
+          <p id="tts-sleep-timer" className="mb-2 block text-sm font-semibold text-foreground">
+            {t('sleepTimer')}
+          </p>
+          {/* Patron radiogroup: una sola parada de Tab (la elegida) y las
+              flechas mueven el foco y eligen. */}
+          <div role="radiogroup" aria-labelledby="tts-sleep-timer" className="flex flex-wrap gap-1">
+            {SLEEP_TIMER_OPTIONS.map((option, index) => {
+              const active = option === sleepTimer
+              return (
+                <Button
+                  key={String(option)}
+                  variant="ghost"
+                  role="radio"
+                  aria-checked={active}
+                  tabIndex={active ? 0 : -1}
+                  onClick={() => onSleepTimerChange(option)}
+                  onKeyDown={e => {
+                    const target = timerKeyTarget(e.key, index)
+                    if (target === null) return
+                    e.preventDefault()
+                    const radios = e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+                    radios?.[target]?.focus()
+                    onSleepTimerChange(SLEEP_TIMER_OPTIONS[target])
+                  }}
+                  // El color no alcanza solo (contraste y daltonismo): la
+                  // elegida lleva check y fondo, y el texto queda en foreground.
+                  className={active ? 'bg-muted font-semibold text-foreground' : 'text-foreground'}
+                >
+                  {active && <Check className="h-4 w-4 text-brand" aria-hidden="true" />}
+                  {timerLabel(option)}
+                </Button>
+              )
+            })}
+          </div>
+
+          {!backgroundAvailable && (
+            <p role="note" className="mt-3 text-xs text-muted-foreground">
+              {t('backgroundUnsupported')}
+            </p>
+          )}
+        </div>
+
+        {reading && (
+          <div className="flex shrink-0 gap-1 border-b border-border p-4">
+            <Button variant="ghost" onClick={onPrevious} className="text-foreground">
+              <SkipBack className="h-4 w-4" />
+              {t('previousChunk')}
+            </Button>
+            <Button variant="ghost" onClick={onNext} className="text-foreground">
+              {t('nextChunk')}
+              <SkipForward className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
 
         <div className="flex flex-col gap-1 overflow-y-auto p-2">
           {voices.length === 0 && (
