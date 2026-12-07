@@ -1,6 +1,6 @@
 {
   "name": "@tetsustudio/reader",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tetsu book reader for React: PDF (page, text and OCR views) and EPUB, with adapters for progress, translation and exit.",
   "license": "MIT",
   "type": "module",
