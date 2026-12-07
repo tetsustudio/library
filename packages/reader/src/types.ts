@@ -62,6 +62,17 @@ export interface ReaderSpeechVoice {
 
 export type ReaderMode = 'light' | 'dark'
 
+/** A search to open the book with (see `ReaderProps.initialSearch`). */
+export interface InitialSearch {
+  /** The phrase. Trimmed; under 3 characters it is ignored, over 200 it is cut. */
+  query: string
+  /**
+   * Where the app found the first match: the position among the book's linear
+   * spine items (0 the first). The reader goes to the first match from there on.
+   */
+  sectionIndex?: number
+}
+
 export interface ReaderProps {
   /** URL of the book file (same origin or allowed by `connect-src`). */
   src: string
@@ -77,6 +88,15 @@ export interface ReaderProps {
   coverUrl?: string
   /** Last stored position. `null` means none stored; leave it out when there is no backend. */
   initialProgress?: InitialProgress | null
+  /**
+   * Open the book with a search already loaded (EPUB): once the position can
+   * be measured, the search panel opens with the phrase, runs it and goes to
+   * the first match of `sectionIndex`. Words match whole and in order, with any
+   * punctuation between them. It never changes `initialProgress`, and the jump
+   * is not saved: saving resumes once the person moves (tap, scroll, key).
+   * PDF ignores it for now.
+   */
+  initialSearch?: InitialSearch | null
   /**
    * Persist the position. Called every 15 s while there are changes, when the
    * user exits, when the tab is hidden, and after a conflict is resolved.

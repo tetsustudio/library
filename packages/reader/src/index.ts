@@ -3,6 +3,7 @@ export { DEFAULT_LABELS, format, formatRelativeTime, type ReaderLabels, type Rea
 export { TranslateUnconfiguredError } from './lib/translate.js'
 export { DEFAULT_ASSET_BASE_URL, resolveAssetUrls, type ReaderAssetUrls } from './lib/assets.js'
 export { detectFormat } from './lib/format.js'
+export { normalizeInitialSearch, pickSearchHit, MAX_INITIAL_QUERY_LENGTH } from './lib/initial-search.js'
 export {
   decideInitialPosition,
   pageFromLocator,
@@ -17,6 +18,7 @@ export {
 export { tesseractWorkerOptions, type OcrPaths } from './lib/ocr.js'
 export type {
   InitialProgress,
+  InitialSearch,
   ProgressAck,
   ProgressReason,
   ReaderFormat,
