@@ -2,7 +2,8 @@
 
 A book reader for React 19: PDF (page view, adjustable text view with figures
 and tables, OCR view for scanned books) and EPUB (continuous scroll, search,
-read aloud, image viewer). Live translation, reading themes, fonts and margins,
+read aloud, image viewer). Markdown files (GFM, footnotes, math) open in the
+EPUB view, with everything it offers. Live translation, reading themes, fonts and margins,
 and a position engine that syncs through your backend and resolves conflicts
 between devices. Ported from glimpse; no Next.js, no Tailwind needed.
 
@@ -78,8 +79,10 @@ export function BookPage({ book, progress }) {
 }
 ```
 
-`Reader` picks `PdfReader` or `EpubReader` by `format`, or by the extension of
-`src` (`.pdf` is PDF, anything else EPUB). Both are exported too. The reader
+`Reader` picks `PdfReader`, `EpubReader` or `MarkdownReader` by `format`, or by
+the extension of `src` (`.pdf` is PDF, `.md` and `.markdown` Markdown, anything
+else EPUB). All three are exported too. Raw HTML in a Markdown file is
+sanitized; its relative links and images resolve against `src`. The reader
 fills its parent: give the parent a height.
 
 ## Props
@@ -91,7 +94,7 @@ fills its parent: give the parent a height.
 | `title` | `string` | Shown in the header. |
 | `author` | `string` | Shown on the lock screen while reading aloud (EPUB). |
 | `coverUrl` | `string` | Public URL of the cover: lock-screen artwork while reading aloud (EPUB). Needs `img-src`. |
-| `format` | `'pdf' \| 'epub'` | `Reader` only. Overrides detection by extension. |
+| `format` | `'pdf' \| 'epub' \| 'markdown'` | `Reader` only. Overrides detection by extension. |
 | `initialProgress` | `{ locator, percent, updatedAt?, deviceId? } \| null` | The last stored position. `null`: none stored. Leave it out without a backend. |
 | `onProgress` | `(event) => Promise<{ updatedAt? } \| void>` | Persists the position. See below. |
 | `initialSearch` | `{ query, sectionIndex? } \| null` | Open the book with a search loaded (EPUB). See below. |

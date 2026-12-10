@@ -69,7 +69,10 @@ function displayAt(rendition: any, book: any, cfi: string | null | undefined) {
   }
 }
 
-export type EpubReaderProps = ReaderProps
+export interface EpubReaderProps extends ReaderProps {
+  /** Extra CSS inside the book, after the reader's own (the Markdown reader's). A constant. */
+  contentCss?: string
+}
 
 /** La clase del resaltado del TTS dentro del iframe del libro. */
 const TTS_HIGHLIGHT_CLASS = 'glimpse-tts-highlight'
@@ -335,7 +338,7 @@ function removeHighlight(doc: Document) {
   doc.body?.normalize()
 }
 
-export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, author, coverUrl, initialProgress, initialSearch, onProgress, onExit, mode, annotations: annotationsAdapter, initialLocator }: EpubReaderProps) => {
+export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, author, coverUrl, initialProgress, initialSearch, onProgress, onExit, mode, annotations: annotationsAdapter, initialLocator, contentCss = '' }: EpubReaderProps) => {
   const { t, language, labels } = useTranslation()
   const { storage, translate: translateAdapter, storagePrefix, googleFonts } = useReaderContext()
   const labelsRef = useRef(labels)
@@ -670,8 +673,9 @@ export const EpubReaderView = ({ src: initialUrl, bookId, title: bookTitle, auth
         cursor: zoom-in !important;
         border-radius: 6px !important;
       }
+      ${contentCss}
     `
-  }, [theme, fontFamily, fontSize, lineHeight, textAlign, customColors, marginSize])
+  }, [theme, fontFamily, fontSize, lineHeight, textAlign, customColors, marginSize, contentCss])
 
   // Load cached settings on mount
   const settingsLoadedRef = useRef(false)
