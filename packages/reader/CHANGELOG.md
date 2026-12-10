@@ -1,5 +1,11 @@
 # @tetsustudio/reader
 
+## 0.5.0
+
+### Minor Changes
+
+- Markdown: `MarkdownReader`, and `format="markdown"` in `Reader` (also detected from `.md` and `.markdown`). The file (GFM, footnotes, math as MathML, sanitized HTML) opens in the EPUB view, with its index, search, read aloud, themes and positions. `ReaderFormat` has the new value `markdown`. Its code loads on demand.
+
 ## 0.4.0
 
 ### Minor Changes

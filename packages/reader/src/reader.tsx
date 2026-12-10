@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { ReaderProvider, useMemoReaderContext } from './context.js'
 import { PdfReaderView } from './components/pdf-reader.js'
 import { EpubReaderView } from './components/epub-reader.js'
+import { MarkdownReaderView } from './components/markdown-reader.js'
 import { detectFormat } from './lib/format.js'
 import type { ReaderFormat, ReaderProps } from './types.js'
 
@@ -40,13 +41,23 @@ export function EpubReader(props: ReaderProps) {
   )
 }
 
+/** Markdown reader: the EPUB reader over a Markdown file (GFM and math). */
+export function MarkdownReader(props: ReaderProps) {
+  return (
+    <ReaderShell props={props}>
+      <MarkdownReaderView {...props} />
+    </ReaderShell>
+  )
+}
+
 export interface AutoReaderProps extends ReaderProps {
   /** Skip detection. Otherwise it comes from the file extension of `src` (default EPUB). */
   format?: ReaderFormat
 }
 
-/** Picks `PdfReader` or `EpubReader` by `format`, or by the extension of `src`. */
+/** Picks `PdfReader`, `EpubReader` or `MarkdownReader` by `format`, or by the extension of `src`. */
 export function Reader({ format, ...props }: AutoReaderProps) {
   const kind = format ?? detectFormat(props.src)
-  return kind === 'pdf' ? <PdfReader {...props} /> : <EpubReader {...props} />
+  if (kind === 'pdf') return <PdfReader {...props} />
+  return kind === 'markdown' ? <MarkdownReader {...props} /> : <EpubReader {...props} />
 }

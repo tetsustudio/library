@@ -14,7 +14,7 @@ const PACKAGES = [
   },
   {
     name: '@tetsustudio/reader',
-    what: 'PDF and EPUB reader with progress, translation and OCR through adapters; assets served by your app.',
+    what: 'PDF, EPUB and Markdown reader with progress, translation and OCR through adapters; assets served by your app.',
   },
   {
     name: '@tetsustudio/editor',

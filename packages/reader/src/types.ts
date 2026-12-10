@@ -177,7 +177,7 @@ export interface ReaderProps {
   initialLocator?: string
 }
 
-export type ReaderFormat = 'pdf' | 'epub'
+export type ReaderFormat = 'pdf' | 'epub' | 'markdown'
 
 export interface TocItem {
   label: string
