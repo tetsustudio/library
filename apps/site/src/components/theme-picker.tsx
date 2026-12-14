@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { MoonIcon, SunIcon } from 'lucide-react'
+import { VISUAL_STYLES, isStyleId } from '@tetsustudio/tokens'
 import { Button } from '@/components/ui/button'
 import { ALL_STYLES, GALLERY, MODE_KEY, STYLE_KEY } from '@/lib/styles'
 
@@ -17,6 +18,24 @@ function apply(style: string, mode: string) {
     document.head.appendChild(link)
   }
   link.href = GALLERY.has(style) ? `/themes/${style}.css` : ''
+  loadStyleFonts(style)
+}
+
+// App styles name the Google Fonts they need; a gallery theme imports its own.
+function loadStyleFonts(style: string) {
+  if (GALLERY.has(style) || !isStyleId(style)) return
+  for (const id of VISUAL_STYLES[style].googleFonts ?? []) {
+    const linkId = `font-${id}`
+    if (document.getElementById(linkId)) continue
+    const font = document.createElement('link')
+    font.id = linkId
+    font.rel = 'stylesheet'
+    font.href = `https://fonts.googleapis.com/css2?family=${id
+      .split('-')
+      .map((w) => w[0].toUpperCase() + w.slice(1))
+      .join('+')}&display=swap`
+    document.head.appendChild(font)
+  }
 }
 
 export function ThemePicker() {
@@ -26,6 +45,7 @@ export function ThemePicker() {
   useEffect(() => {
     setStyle(localStorage.getItem(STYLE_KEY) || 'tetsu')
     setMode(localStorage.getItem(MODE_KEY) || 'dark')
+    loadStyleFonts(localStorage.getItem(STYLE_KEY) || 'tetsu')
   }, [])
 
   const choose = (next: string, nextMode = mode) => {
