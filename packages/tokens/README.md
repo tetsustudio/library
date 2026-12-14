@@ -31,7 +31,9 @@ switches mode.
 Every style also names the app structure it uses by default in
 `VISUAL_STYLES[id].shell` (one of `SHELL_IDS`: `docked`, `floating`, `inset`,
 `bare`, `rail`, `dock`, `topnav`). Read it with `styleShell(VISUAL_STYLES[id])`,
-which returns `docked` for a style that names none. The CSS only sets tokens; the structure itself
+which returns `docked` for a style that names none. A style can also set the
+optional `--shell-header(-foreground)` (header band) and
+`--shell-active(-foreground)` (active nav item) for the app shell to use. The CSS only sets tokens; the structure itself
 belongs to the app. Styles whose fonts are not loaded by the app list them in
 `googleFonts` (Google Fonts ids) so the app can inject the `<link>`.
 

@@ -432,3 +432,31 @@ html[data-style='mosaico']
     transform: none !important;
   }
 }
+
+/* Optional shell surfaces. An app shell paints its header with --shell-header
+   and the active nav item with --shell-active, falling back to its own colors
+   when a style leaves them unset. Only the styles whose look depends on them
+   set them. */
+@layer base {
+  /* shell surfaces: chicle */
+  html[data-style='chicle'] {
+    --shell-header: var(--brand);
+    --shell-header-foreground: var(--brand-foreground);
+    --shell-active: var(--background);
+    --shell-active-foreground: var(--foreground);
+  }
+
+  /* shell surfaces: isla */
+  /* shell surfaces: riel */
+  html[data-style='isla'],
+  html[data-style='riel'] {
+    --shell-active: var(--brand);
+    --shell-active-foreground: var(--brand-foreground);
+  }
+
+  /* shell surfaces: escritorio */
+  html[data-style='escritorio'] {
+    --shell-active: var(--foreground);
+    --shell-active-foreground: var(--background);
+  }
+}

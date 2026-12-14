@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   COLOR_THEME_PRESETS,
   GALLERY_THEMES,
+  OPTIONAL_THEME_VARIABLES,
   REQUIRED_THEME_VARIABLES,
   SHELL_IDS,
   styleShell,
@@ -101,6 +102,16 @@ test('a style without shell falls back to docked', () => {
   assert.equal(styleShell({}), 'docked')
   assert.equal(styleShell({ shell: 'nope' }), 'docked')
   assert.equal(styleShell(VISUAL_STYLES.riel), 'rail')
+})
+
+test('shell surface variables are optional contract and set where the style needs them', () => {
+  for (const v of ['--shell-header', '--shell-header-foreground', '--shell-active', '--shell-active-foreground']) {
+    assert.ok(OPTIONAL_THEME_VARIABLES.includes(v), v)
+  }
+  const css = readFileSync('dist/css/styles.css', 'utf8')
+  const block = (id) => css.slice(css.indexOf(`/* shell surfaces: ${id} */`))
+  assert.match(block('chicle'), /--shell-header:\s*var\(--brand\)/)
+  for (const id of ['isla', 'riel', 'escritorio']) assert.match(block(id), /--shell-active:/, id)
 })
 
 test('the ten shell styles are app styles', () => {

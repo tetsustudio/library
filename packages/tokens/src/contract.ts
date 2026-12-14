@@ -31,6 +31,10 @@ export const OPTIONAL_THEME_VARIABLES = [
   '--font-sans',
   '--font-heading',
   '--font-mono',
+  '--shell-header',
+  '--shell-header-foreground',
+  '--shell-active',
+  '--shell-active-foreground',
 ] as const
 
 /** WCAG AA for normal text. */
