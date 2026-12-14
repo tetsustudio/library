@@ -43,6 +43,12 @@ export function isShellId(value: unknown): value is ShellId {
   return typeof value === 'string' && (SHELL_IDS as readonly string[]).includes(value)
 }
 
+// The shell a style uses; 'docked' (sidebar and header with lines, the
+// original layout) when the style names none or an unknown one.
+export function styleShell(style: { shell?: unknown } | undefined): ShellId {
+  return isShellId(style?.shell) ? style.shell : 'docked'
+}
+
 // localStorage key of the style the user picked; without one, the app's default.
 export const STYLE_STORAGE_KEY = 'visual-style'
 
@@ -54,8 +60,9 @@ export interface VisualStyle {
   // In Original the accent is sparse and the primary button stays inverted;
   // in the others the accent paints the primary button.
   accentIsPrimary: boolean
-  // The app structure the style uses by default.
-  shell: ShellId
+  // The app structure the style uses by default. Optional so styles defined
+  // outside this package keep compiling; read it through styleShell().
+  shell?: ShellId
   // Google Fonts ids the style needs, loaded with a <link> at runtime.
   // Its block in css/styles.css names them.
   googleFonts?: readonly string[]

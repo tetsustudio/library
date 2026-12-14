@@ -6,6 +6,7 @@ import {
   GALLERY_THEMES,
   REQUIRED_THEME_VARIABLES,
   SHELL_IDS,
+  styleShell,
   STYLE_IDS,
   VISUAL_STYLES,
   contrastRatio,
@@ -93,6 +94,13 @@ test('shell ids and the shell of every style', () => {
     consola: 'topnav', revista: 'topnav', mosaico: 'topnav', zen: 'bare', escritorio: 'floating',
   }
   assert.deepEqual(Object.fromEntries(STYLE_IDS.map((id) => [id, VISUAL_STYLES[id].shell])), expected)
+})
+
+test('a style without shell falls back to docked', () => {
+  assert.equal(styleShell(undefined), 'docked')
+  assert.equal(styleShell({}), 'docked')
+  assert.equal(styleShell({ shell: 'nope' }), 'docked')
+  assert.equal(styleShell(VISUAL_STYLES.riel), 'rail')
 })
 
 test('the ten shell styles are app styles', () => {
