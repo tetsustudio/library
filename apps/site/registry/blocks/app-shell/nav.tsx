@@ -16,7 +16,15 @@ export type ShellIcon = (props: { className?: string; 'aria-hidden'?: boolean })
 export type ShellItem = { href: string; label: string; icon?: ShellIcon }
 
 // A group without `label` is a flat list of links (no heading, a direct link in topnav).
-export type ShellGroup = { id: string; label?: string; icon?: ShellIcon; items: ShellItem[] }
+// `collapsible` turns the sidebar heading into a toggle; the section holding the current
+// page opens on its own and the rest remember what the person left open.
+export type ShellGroup = {
+  id: string
+  label?: string
+  icon?: ShellIcon
+  collapsible?: boolean
+  items: ShellItem[]
+}
 
 export type ShellLinkProps = ComponentPropsWithRef<'a'> & { href: string }
 

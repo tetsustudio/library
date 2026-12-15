@@ -1,4 +1,5 @@
-// Writes registry.json (the shadcn registry manifest) from registry/ui/*.tsx:
+// Writes registry.json (the shadcn registry manifest) from registry/ui/*.tsx,
+// registry/lib/*.ts and registry/blocks/<name>/:
 // npm dependencies and sibling items come from each file's imports, so the
 // manifest never drifts from the code. `shadcn build` then emits public/r/*.json.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -15,7 +16,16 @@ const BLOCK_TITLES = { 'app-shell': 'App shell' }
 const BLOCK_DESCRIPTIONS = {
   'app-shell': 'Seven app structures (docked, floating, inset, bare, rail, dock, topnav) keyed on <html data-shell>, with navigation, mobile drawer and header slot passed as props.',
 }
-const TITLES = { 'dropdown-menu': 'Dropdown menu', 'input-group': 'Input group' }
+const TITLES = {
+  'date-picker': 'Date picker',
+  'dropdown-menu': 'Dropdown menu',
+  'input-group': 'Input group',
+  'labeled-switch': 'Labeled switch',
+  'skeleton-text': 'Skeleton text',
+}
+const LIB_DESCRIPTIONS = {
+  'field-trigger': 'Shared classes for fields that open a popover (combobox, date picker), matching the select trigger.',
+}
 
 // Stacking and motion of the toast region (ui-sdk sets the --toast-* variables).
 const TOAST_CSS = {
@@ -47,7 +57,7 @@ function scan(file, src, deps, siblings) {
   const imports = [...src.matchAll(/from '([^']+)'/g)].map(m => m[1])
   for (const spec of imports) {
     if (spec === 'react' || spec.startsWith('./')) continue
-    const sibling = spec.match(/^@\/components\/ui\/(.+)$/)
+    const sibling = spec.match(/^@\/(?:components\/ui|lib)\/(.+)$/)
     if (sibling) { siblings.add(`${BASE}/${sibling[1]}.json`); continue }
     const pkg = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]
     if (!VERSIONS[pkg]) throw new Error(`${file}: no pinned version for ${pkg}`)
@@ -73,6 +83,23 @@ const items = files.map(file => {
     ...(name === 'toast' ? { css: { '@layer components': TOAST_CSS } } : {}),
   }
 })
+
+// Libs: registry/lib/<name>.ts becomes a registry:lib item installed at lib/<name>.ts.
+for (const file of readdirSync('registry/lib').filter(f => f.endsWith('.ts')).sort()) {
+  const name = file.replace(/\.ts$/, '')
+  const deps = new Set()
+  const siblings = new Set()
+  scan(file, readFileSync(`registry/lib/${file}`, 'utf8'), deps, siblings)
+  items.push({
+    name,
+    type: 'registry:lib',
+    title: TITLES[name] ?? name,
+    description: LIB_DESCRIPTIONS[name] ?? `Tetsu ${name} helper.`,
+    dependencies: [...deps].sort(),
+    ...(siblings.size ? { registryDependencies: [...siblings].sort() } : {}),
+    files: [{ path: `registry/lib/${file}`, type: 'registry:lib', target: `lib/${file}` }],
+  })
+}
 
 // Blocks: registry/blocks/<name>/* becomes one registry:block item installed under
 // components/<name>/. Hooks (use-*.ts) are typed registry:hook.

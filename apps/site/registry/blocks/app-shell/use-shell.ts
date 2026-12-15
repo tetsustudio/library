@@ -1,6 +1,6 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import { isShellId, styleShell, type ShellId } from '@tetsustudio/tokens'
 
 // The shell lives in <html data-shell>, so reading it from there follows a live
@@ -11,14 +11,20 @@ function subscribe(listener: () => void) {
   return () => observer.disconnect()
 }
 
-function snapshot(): ShellId {
+function readShell(fallback: ShellId): ShellId {
   const value = document.documentElement.dataset.shell
-  return isShellId(value) ? value : styleShell(undefined)
+  return isShellId(value) ? value : fallback
 }
 
 // `override` wins over the attribute: pass a `shell` prop to pin the structure.
-export function useShell(override?: ShellId): ShellId {
-  const fromDocument = useSyncExternalStore(subscribe, snapshot, () => styleShell(undefined))
+// `fallback` is the server render and the value while <html data-shell> is unset; pass
+// the shell the app resolves before paint so the first render does not flash.
+export function useShell(override?: ShellId, fallback: ShellId = styleShell(undefined)): ShellId {
+  const fromDocument = useSyncExternalStore(
+    subscribe,
+    () => readShell(fallback),
+    () => fallback,
+  )
   return override ?? fromDocument
 }
 
@@ -62,4 +68,48 @@ export function useShellHeaderBand(): boolean {
       getComputedStyle(document.documentElement).getPropertyValue('--shell-header').trim() !== '',
     () => false,
   )
+}
+
+// Which collapsible sections are open, by group id, kept in localStorage under `storageKey`.
+const sectionListeners = new Set<() => void>()
+
+function subscribeSections(listener: () => void) {
+  sectionListeners.add(listener)
+  return () => {
+    sectionListeners.delete(listener)
+  }
+}
+
+function parseSections(raw: string): Record<string, boolean> {
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, boolean>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function readSections(storageKey: string): string {
+  try {
+    return localStorage.getItem(storageKey) ?? '{}'
+  } catch {
+    return '{}'
+  }
+}
+
+export function useOpenSections(storageKey: string) {
+  const raw = useSyncExternalStore(subscribeSections, () => readSections(storageKey), () => '{}')
+  const setOpen = useCallback(
+    (id: string, open: boolean) => {
+      const next = { ...parseSections(readSections(storageKey)), [id]: open }
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next))
+      } catch {
+        // Storage can be blocked (private mode); the section then keeps its state.
+      }
+      sectionListeners.forEach((listener) => listener())
+    },
+    [storageKey],
+  )
+  return [parseSections(raw), setOpen] as const
 }

@@ -5,10 +5,45 @@ import { test } from 'node:test'
 const BASE = 'https://library.tetsustudio.com/r/'
 const items = readdirSync('public/r').filter((f) => f.endsWith('.json') && f !== 'registry.json')
 
-test('registry ships the 16 basics, the theme and the app-shell block', () => {
+test('registry ships the 20 basics, field-trigger, the theme and the app-shell block', () => {
   const names = items.map((f) => f.replace('.json', '')).sort()
-  assert.equal(names.length, 18)
+  assert.equal(names.length, 23)
   for (const n of ['button', 'dialog', 'select', 'table', 'toast', 'tetsu-theme', 'app-shell']) assert.ok(names.includes(n), n)
+  for (const n of ['combobox', 'date-picker', 'labeled-switch', 'skeleton-text', 'field-trigger']) assert.ok(names.includes(n), n)
+})
+
+test('field-trigger is a lib item installed at lib/field-trigger.ts', () => {
+  const item = JSON.parse(readFileSync('public/r/field-trigger.json', 'utf8'))
+  assert.equal(item.type, 'registry:lib')
+  assert.equal(item.files[0].target, 'lib/field-trigger.ts')
+  assert.match(item.files[0].content, /export const fieldTriggerClass/)
+})
+
+test('combobox and date-picker share the field trigger and declare their siblings', () => {
+  const combobox = JSON.parse(readFileSync('public/r/combobox.json', 'utf8'))
+  assert.ok(combobox.registryDependencies.includes(`${BASE}field-trigger.json`))
+  const picker = JSON.parse(readFileSync('public/r/date-picker.json', 'utf8'))
+  for (const dep of ['field-trigger', 'calendar']) assert.ok(picker.registryDependencies.includes(`${BASE}${dep}.json`), dep)
+  const labeled = JSON.parse(readFileSync('public/r/labeled-switch.json', 'utf8'))
+  assert.ok(labeled.registryDependencies.includes(`${BASE}switch.json`))
+})
+
+test('the composed items speak English by default and take their labels as props', () => {
+  for (const f of ['combobox', 'date-picker', 'labeled-switch', 'skeleton-text']) {
+    const src = readFileSync(`registry/ui/${f}.tsx`, 'utf8')
+    assert.ok(!/Seleccionar|Sin resultados|Limpiar|Abrir calendario|Mes anterior/.test(src), `${f} has Spanish copy`)
+  }
+  assert.match(readFileSync('registry/ui/date-picker.tsx', 'utf8'), /locale\?: string/)
+})
+
+test('app-shell supports collapsible groups, a sidebar footer and a controlled sidebar', () => {
+  const nav = readFileSync('registry/blocks/app-shell/nav.tsx', 'utf8')
+  assert.match(nav, /collapsible\?: boolean/)
+  const shell = readFileSync('registry/blocks/app-shell/app-shell.tsx', 'utf8')
+  for (const prop of ['defaultShell', 'sidebarFooter', 'sidebarOpen', 'onSidebarOpenChange', 'sectionsStorageKey']) {
+    assert.match(shell, new RegExp(`${prop}\\??:`), prop)
+  }
+  assert.match(shell, /@ui-sdk\/react\/collapsible/)
 })
 
 test('every ui item embeds its source and only pinned npm deps', () => {
@@ -30,11 +65,11 @@ test('sibling dependencies point at items that exist', () => {
   }
 })
 
-test('registry sources never import app code beyond sibling ui', () => {
+test('registry sources never import app code beyond sibling ui and registry libs', () => {
   for (const f of readdirSync('registry/ui')) {
     const src = readFileSync(`registry/ui/${f}`, 'utf8')
     for (const [, spec] of src.matchAll(/from '(@\/[^']+)'/g)) {
-      assert.match(spec, /^@\/components\/ui\//, `${f}: ${spec}`)
+      assert.match(spec, /^@\/(components\/ui|lib)\//, `${f}: ${spec}`)
     }
   }
 })

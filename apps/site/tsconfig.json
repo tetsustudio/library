@@ -26,6 +26,10 @@
       "@/components/ui/*": [
         "./registry/ui/*"
       ],
+      "@/lib/*": [
+        "./src/lib/*",
+        "./registry/lib/*"
+      ],
       "@/*": [
         "./src/*"
       ]
