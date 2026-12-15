@@ -11,14 +11,20 @@ function subscribe(listener: () => void) {
   return () => observer.disconnect()
 }
 
-function snapshot(): ShellId {
+function readShell(fallback: ShellId): ShellId {
   const value = document.documentElement.dataset.shell
-  return isShellId(value) ? value : styleShell(undefined)
+  return isShellId(value) ? value : fallback
 }
 
 // `override` wins over the attribute: pass a `shell` prop to pin the structure.
-export function useShell(override?: ShellId): ShellId {
-  const fromDocument = useSyncExternalStore(subscribe, snapshot, () => styleShell(undefined))
+// `fallback` is the server render and the value while <html data-shell> is unset; pass
+// the shell the app resolves before paint so the first render does not flash.
+export function useShell(override?: ShellId, fallback: ShellId = styleShell(undefined)): ShellId {
+  const fromDocument = useSyncExternalStore(
+    subscribe,
+    () => readShell(fallback),
+    () => fallback,
+  )
   return override ?? fromDocument
 }
 

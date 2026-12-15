@@ -40,7 +40,7 @@ test('app-shell supports collapsible groups, a sidebar footer and a controlled s
   const nav = readFileSync('registry/blocks/app-shell/nav.tsx', 'utf8')
   assert.match(nav, /collapsible\?: boolean/)
   const shell = readFileSync('registry/blocks/app-shell/app-shell.tsx', 'utf8')
-  for (const prop of ['sidebarFooter', 'sidebarOpen', 'onSidebarOpenChange', 'sectionsStorageKey']) {
+  for (const prop of ['defaultShell', 'sidebarFooter', 'sidebarOpen', 'onSidebarOpenChange', 'sectionsStorageKey']) {
     assert.match(shell, new RegExp(`${prop}\\??:`), prop)
   }
   assert.match(shell, /@ui-sdk\/react\/collapsible/)

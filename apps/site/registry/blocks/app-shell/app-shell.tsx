@@ -25,6 +25,8 @@ export type { ShellGroup, ShellIcon, ShellItem, ShellLabels, ShellLinkProps } fr
 export type AppShellProps = {
   // Pins the structure; by default it follows <html data-shell> (see useShell).
   shell?: ShellId
+  // Server render and fallback while <html data-shell> is unset (the app's own default).
+  defaultShell?: ShellId
   groups: ShellGroup[]
   bottom?: ShellItem[]
   // Current path, for the active item (aria-current="page").
@@ -81,6 +83,7 @@ const BRAND_IN_SIDEBAR: ShellId[] = ['bare', 'floating', 'rail']
 
 export function AppShell({
   shell: shellProp,
+  defaultShell,
   groups,
   bottom = [],
   pathname,
@@ -95,7 +98,7 @@ export function AppShell({
   labels: labelsProp,
   children,
 }: AppShellProps) {
-  const shell = useShell(shellProp)
+  const shell = useShell(shellProp, defaultShell)
   const band = useShellHeaderBand()
   const isDesktop = useIsDesktop()
   const [mobileOpen, setMobileOpen] = useState(false)
