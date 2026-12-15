@@ -130,3 +130,64 @@ test('every style block exists in styles.css and palette families are unique', (
   const families = COLOR_THEME_PRESETS.map((p) => `${p.style}/${p.id}`)
   assert.equal(new Set(families).size, families.length)
 })
+
+// The CSS of the styles, as the browser merges it: every rule that targets exactly
+// `html[data-style='<style>']` (or its `:not(.dark)` light variant), a later rule winning.
+const stylesCss = readFileSync(new URL('../dist/css/styles.css', import.meta.url), 'utf8').replace(
+  /\/\*[\s\S]*?\*\//g,
+  '',
+)
+const baseCss = readFileSync(new URL('../dist/css/base.css', import.meta.url), 'utf8')
+
+function declarations(selector) {
+  const found = new Map()
+  for (const [, selectors, body] of stylesCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!selectors.split(',').some((part) => part.trim() === selector)) continue
+    for (const declaration of body.split(';')) {
+      const colon = declaration.indexOf(':')
+      if (colon > 0) found.set(declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim())
+    }
+  }
+  return found
+}
+
+function mix(foreground, background, percent) {
+  const channel = (hex, start) => parseInt(hex.slice(start, start + 2), 16)
+  const value = (start) =>
+    Math.round((channel(foreground, start) * percent + channel(background, start) * (100 - percent)) / 100)
+      .toString(16)
+      .padStart(2, '0')
+  return `#${value(1)}${value(3)}${value(5)}`
+}
+
+function resolve(palette, name) {
+  const base = declarations(`html[data-style='${palette.style}']`)
+  const light = palette.mode === 'light' ? declarations(`html[data-style='${palette.style}']:not(.dark)`) : new Map()
+  const fallback = baseCss.match(new RegExp(`${name}: ([^;]+);`))?.[1]
+  const value = light.get(name) ?? base.get(name) ?? declarations(':root').get(name) ?? fallback
+  const tone = { background: palette.background, foreground: palette.foreground, 'muted-foreground': null }
+  const mixed = value?.match(/color-mix\(in srgb, var\(--foreground\) (\d+)%, var\(--background\)\)/)
+  if (mixed) return mix(palette.foreground, palette.background, Number(mixed[1]))
+  const reference = value?.match(/^var\(--([a-z-]+)\)$/)?.[1]
+  if (reference && reference in tone) return tone[reference] ?? resolve(palette, `--${reference}`)
+  if (value?.startsWith('#')) return value
+  throw new Error(`cannot resolve ${name} (${value}) for ${palette.style}/${palette.id}`)
+}
+
+test('secondary text meets AA on the background and the surface of every palette', () => {
+  for (const p of COLOR_THEME_PRESETS) {
+    if (p.mutedMix) continue
+    const muted = resolve(p, '--muted-foreground')
+    assert.ok(contrastRatio(muted, p.background) >= 4.5, `${p.style}/${p.id} muted on bg`)
+    assert.ok(contrastRatio(muted, p.surface) >= 4.5, `${p.style}/${p.id} muted on surface`)
+  }
+})
+
+// Original keeps the default white thumb on purpose.
+test('the off switch thumb shows on its track in every palette but original', () => {
+  for (const p of COLOR_THEME_PRESETS.filter((palette) => palette.style !== 'original')) {
+    const thumb = resolve(p, '--switch-thumb-off')
+    const track = resolve(p, '--input')
+    assert.ok(contrastRatio(thumb, track) >= 3, `${p.style}/${p.id} thumb ${thumb} on track ${track}`)
+  }
+})

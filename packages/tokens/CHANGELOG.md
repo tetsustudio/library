@@ -1,5 +1,11 @@
 # @tetsustudio/tokens
 
+## 0.3.1
+
+### Patch Changes
+
+- Fix contrast in three of the new styles: escritorio's secondary text reaches AA on its light background (muted mix 78% → 85%), and the off switch thumb shows on its track in consola (light) and revista (both modes). Adds tests for secondary text and the off thumb across every palette.
+
 ## 0.3.0
 
 ### Minor Changes
