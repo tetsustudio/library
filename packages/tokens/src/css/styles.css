@@ -207,7 +207,7 @@
     --border: var(--foreground);
     --input: var(--foreground);
     --switch-thumb-off: var(--background);
-    --muted-foreground: color-mix(in srgb, var(--foreground) 78%, var(--background));
+    --muted-foreground: color-mix(in srgb, var(--foreground) 85%, var(--background));
     --font-sans: 'Space Mono', var(--font-jetbrains, ui-monospace, monospace);
     --font-heading: 'Silkscreen', 'Space Mono', var(--font-jetbrains, ui-monospace, monospace);
     --font-mono: 'Space Mono', var(--font-jetbrains, ui-monospace, monospace);
@@ -224,15 +224,19 @@
   html[data-style='riel']:not(.dark),
   html[data-style='dock']:not(.dark),
   html[data-style='chicle']:not(.dark),
-  html[data-style='consola']:not(.dark),
-  html[data-style='revista']:not(.dark),
   html[data-style='mosaico']:not(.dark),
   html[data-style='zen']:not(.dark) {
     --switch-thumb-off: var(--muted-foreground);
   }
 
-  html[data-style='papel']:not(.dark) {
+  html[data-style='papel']:not(.dark),
+  html[data-style='consola']:not(.dark) {
     --switch-thumb-off: var(--foreground);
+  }
+
+  /* Revista's track is solid foreground: the thumb takes the background in both modes. */
+  html[data-style='revista'] {
+    --switch-thumb-off: var(--background);
   }
 }
 
