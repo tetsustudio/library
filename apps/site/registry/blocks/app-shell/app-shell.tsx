@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { Menu, X } from 'lucide-react'
+import { ChevronDown, Menu, X } from 'lucide-react'
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
 import type { ShellId } from '@tetsustudio/tokens'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,13 +11,14 @@ import {
   NavLink,
   NavProvider,
   RailNav,
+  isWithin,
   TopNav,
   type ShellGroup,
   type ShellItem,
   type ShellLabels,
   type ShellLinkProps,
 } from './nav'
-import { useIsDesktop, useShell, useShellHeaderBand } from './use-shell'
+import { useIsDesktop, useOpenSections, useShell, useShellHeaderBand } from './use-shell'
 
 export type { ShellGroup, ShellIcon, ShellItem, ShellLabels, ShellLinkProps } from './nav'
 
@@ -34,6 +36,13 @@ export type AppShellProps = {
   headerEnd?: ReactNode
   // Floating pieces that live in the frame but outside the layout.
   extras?: ReactNode
+  // Bottom of the sidebar, under the bottom items (a version, a link).
+  sidebarFooter?: ReactNode
+  // Desktop sidebar open state. Pass both to control it (to persist it, for instance).
+  sidebarOpen?: boolean
+  onSidebarOpenChange?: (open: boolean) => void
+  // localStorage key for the open collapsible sections.
+  sectionsStorageKey?: string
   labels?: Partial<ShellLabels>
   children: ReactNode
 }
@@ -79,6 +88,10 @@ export function AppShell({
   brand,
   headerEnd,
   extras,
+  sidebarFooter,
+  sidebarOpen: sidebarOpenProp,
+  onSidebarOpenChange,
+  sectionsStorageKey = 'app-shell-sections',
   labels: labelsProp,
   children,
 }: AppShellProps) {
@@ -86,9 +99,25 @@ export function AppShell({
   const band = useShellHeaderBand()
   const isDesktop = useIsDesktop()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarOpenState, setSidebarOpenState] = useState(true)
+  const sidebarOpen = sidebarOpenProp ?? sidebarOpenState
+  const setSidebarOpen = (open: boolean) => {
+    setSidebarOpenState(open)
+    onSidebarOpenChange?.(open)
+  }
+  const [openSections, setSectionOpen] = useOpenSections(sectionsStorageKey)
+  // The collapsible section holding the current page opens on every navigation.
+  const activeSection = groups.find(
+    (group) => group.collapsible && group.items.some((item) => isWithin(pathname, item.href)),
+  )?.id
   const labels = { ...DEFAULT_LABELS, ...labelsProp }
   const closeMobile = () => setMobileOpen(false)
+
+  useEffect(() => {
+    if (activeSection && !openSections[activeSection]) setSectionOpen(activeSection, true)
+    // openSections is left out on purpose: closing the active section by hand must stick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSection, pathname, setSectionOpen])
 
   useEffect(() => {
     if (!mobileOpen) return
@@ -195,27 +224,49 @@ export function AppShell({
                       {brand}
                     </span>
                   )}
-                  {groups.map((group) => (
-                    <div key={group.id} className={group.label ? 'mt-3 flex flex-col gap-1' : 'contents'}>
-                      {group.label && (
-                        <span className="px-3 py-1 text-xs font-semibold uppercase tracking-wide whitespace-nowrap text-muted-foreground">
-                          {group.label}
-                        </span>
-                      )}
-                      {group.items.map((item) => (
-                        <NavLink
-                          key={item.href}
-                          item={item}
-                          active={pathname === item.href}
-                          onNavigate={closeMobile}
-                          shell={shell}
-                        />
-                      ))}
-                    </div>
-                  ))}
+                  {groups.map((group) => {
+                    const links = group.items.map((item) => (
+                      <NavLink
+                        key={item.href}
+                        item={item}
+                        active={pathname === item.href}
+                        onNavigate={closeMobile}
+                        shell={shell}
+                      />
+                    ))
+                    if (group.label && group.collapsible) {
+                      return (
+                        <Collapsible
+                          key={group.id}
+                          open={openSections[group.id] ?? false}
+                          onOpenChange={(open) => setSectionOpen(group.id, open)}
+                          className="mt-3 flex flex-col gap-1"
+                        >
+                          <CollapsibleTrigger className="group/section flex items-center justify-between whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground">
+                            {group.label}
+                            <ChevronDown
+                              aria-hidden
+                              className="size-3.5 shrink-0 transition-transform group-data-open/section:rotate-180"
+                            />
+                          </CollapsibleTrigger>
+                          <CollapsiblePanel className="flex flex-col gap-1">{links}</CollapsiblePanel>
+                        </Collapsible>
+                      )
+                    }
+                    return (
+                      <div key={group.id} className={group.label ? 'mt-3 flex flex-col gap-1' : 'contents'}>
+                        {group.label && (
+                          <span className="px-3 py-1 text-xs font-semibold uppercase tracking-wide whitespace-nowrap text-muted-foreground">
+                            {group.label}
+                          </span>
+                        )}
+                        {links}
+                      </div>
+                    )
+                  })}
                 </nav>
               </div>
-              {bottom.length > 0 && (
+              {(bottom.length > 0 || sidebarFooter) && (
                 <div
                   className={`mt-auto flex flex-col gap-1 p-4 ${shell === 'docked' ? 'border-t border-border' : ''}`}
                 >
@@ -228,6 +279,7 @@ export function AppShell({
                       shell={shell}
                     />
                   ))}
+                  {sidebarFooter && <div data-slot="shell-sidebar-footer" className="pt-3">{sidebarFooter}</div>}
                 </div>
               )}
             </div>

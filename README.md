@@ -11,8 +11,10 @@ Components and tokens for Tetsu Studio apps, documented at
 | [`@tetsustudio/editor`](packages/editor) | Collaborative markdown editor (Milkdown + Yjs) with plain-text mode, spellcheck and uploadImage/storage/dictionaryBaseUrl/labels adapters; headless `/server` entry |
 | [`@tetsustudio/feedback-widget`](packages/feedback-widget) | `<tetsu-feedback>`: bug reports and comments with a masked screenshot and dictation, sent to the Tetsu feedback service |
 
-Basic components (button, dialog, select…) are a shadcn registry at
-`https://library.tetsustudio.com/r`, built from `apps/site/registry/ui`; heavy
+Basic components (button, dialog, select…) and a few composed ones (`combobox`,
+`date-picker`, `labeled-switch`, `skeleton-text`, which share the `field-trigger`
+lib item installed at `lib/field-trigger.ts`) are a shadcn registry at
+`https://library.tetsustudio.com/r`, built from `apps/site/registry/{ui,lib}`; heavy
 components ship as npm packages. `apps/site` is library.tetsustudio.com:
 the registry, a live showcase and a style picker for every theme.
 
@@ -29,6 +31,10 @@ A `registry:block` (installs under `components/app-shell/`, plus the `button` an
 `docked`, `floating`, `inset`, `bare`, `rail`, `dock`, `topnav`. It has no
 imports from `next/*` or app code; everything comes in as props.
 
+A group with `collapsible: true` gets a toggle heading in the sidebar. The section that
+holds the current page opens by itself, and the others remember their state in localStorage
+under `sectionsStorageKey` (default `app-shell-sections`).
+
 ```tsx
 <AppShell
   groups={[{ id: 'work', label: 'Work', items: [{ href: '/inbox', label: 'Inbox', icon: InboxIcon }] }]}
@@ -38,6 +44,8 @@ imports from `next/*` or app code; everything comes in as props.
   brand="Acme"
   headerEnd={<UserMenu />}         // right side of the header
   labels={{ menu: 'Abrir menú' }}  // menu, sidebar, close, more, main, navigation, groups
+  sidebarFooter={<a href="https://acme.com">acme.com</a>}  // under the bottom items
+  sidebarOpen={open} onSidebarOpenChange={setOpen}  // optional: control (and persist) the desktop sidebar
 >
   {page}
 </AppShell>
