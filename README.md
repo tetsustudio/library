@@ -19,7 +19,39 @@ the registry, a live showcase and a style picker for every theme.
 ```sh
 npx shadcn@latest add https://library.tetsustudio.com/r/tetsu-theme.json
 npx shadcn@latest add https://library.tetsustudio.com/r/button.json
+npx shadcn@latest add https://library.tetsustudio.com/r/app-shell.json
 ```
+
+### `app-shell` block
+
+A `registry:block` (installs under `components/app-shell/`, plus the `button` and
+`dropdown-menu` items and `@tetsustudio/tokens`) with the seven app structures:
+`docked`, `floating`, `inset`, `bare`, `rail`, `dock`, `topnav`. It has no
+imports from `next/*` or app code; everything comes in as props.
+
+```tsx
+<AppShell
+  groups={[{ id: 'work', label: 'Work', items: [{ href: '/inbox', label: 'Inbox', icon: InboxIcon }] }]}
+  bottom={[{ href: '/settings', label: 'Settings', icon: SettingsIcon }]}
+  pathname={pathname}              // active item gets aria-current="page"
+  renderLink={(props) => <Link {...props} />}  // default is <a>
+  brand="Acme"
+  headerEnd={<UserMenu />}         // right side of the header
+  labels={{ menu: 'Abrir menú' }}  // menu, sidebar, close, more, main, navigation, groups
+>
+  {page}
+</AppShell>
+```
+
+- **Which shell:** the `shell` prop wins; otherwise it follows `<html data-shell>`
+  live. A style's shell is `styleShell(VISUAL_STYLES[id])` from `@tetsustudio/tokens`
+  (`docked` when the style declares none); set it on `<html>` next to `data-style`.
+- **Colors** come only from token variables. A style may set the optional
+  `--shell-header`, `--shell-header-foreground`, `--shell-active` and
+  `--shell-active-foreground` to color the topnav band and the active item.
+- A group without `label` is a flat list. `dock` shows at most 4 items on mobile
+  (6 from md) and puts the rest, plus `bottom`, under "More"; `rail` shows groups
+  as icons and a panel with the selected group. Live demo: `/app-shell` on the site.
 
 ## Develop
 

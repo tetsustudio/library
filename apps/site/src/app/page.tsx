@@ -89,6 +89,19 @@ export default function Home() {
         <Showcase />
       </section>
 
+      <section className="flex flex-col gap-5">
+        <h2 className="font-heading text-2xl font-semibold">App shell</h2>
+        <p className="max-w-3xl text-muted-foreground">
+          One block, seven app structures (docked, floating, inset, bare, rail, dock, topnav) keyed on{' '}
+          <code>&lt;html data-shell&gt;</code>. Navigation, current path, link component and header slot
+          come in as props.
+        </p>
+        <CopyCommand command="npx shadcn@latest add https://library.tetsustudio.com/r/app-shell.json" />
+        <a className="w-fit text-sm underline underline-offset-4" href="/app-shell">
+          Open the live demo
+        </a>
+      </section>
+
       <footer className="border-t border-border pt-6 text-sm text-muted-foreground">
         MIT · <a href="https://github.com/tetsustudio/library">github.com/tetsustudio/library</a> · registry at{' '}
         <a href="/r/registry.json">/r/registry.json</a>
