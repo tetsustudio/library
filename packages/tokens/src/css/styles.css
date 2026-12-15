@@ -17,7 +17,17 @@
   html[data-style='papel'],
   html[data-style='bloque'],
   html[data-style='caramelo'],
-  html[data-style='vidrio'] {
+  html[data-style='vidrio'],
+  html[data-style='isla'],
+  html[data-style='lamina'],
+  html[data-style='riel'],
+  html[data-style='dock'],
+  html[data-style='chicle'],
+  html[data-style='consola'],
+  html[data-style='revista'],
+  html[data-style='mosaico'],
+  html[data-style='zen'],
+  html[data-style='escritorio'] {
     --primary: var(--brand);
     --primary-foreground: var(--brand-foreground);
     --switch-thumb-on: var(--brand-foreground);
@@ -87,11 +97,137 @@
     --font-mono: 'Martian Mono', var(--font-jetbrains, ui-monospace, monospace);
   }
 
+  /* The ten styles below also pick an app structure (VISUAL_STYLES[id].shell);
+     here they only set tokens. Their fonts load at runtime (googleFonts). */
+
+  /* Isla: floating panels, soft shadows instead of lines, pills everywhere. */
+  html[data-style='isla'] {
+    --radius: 0.75rem;
+    --shape-lg: 22px;
+    --border: color-mix(in srgb, var(--foreground) 8%, var(--surface));
+    --muted-foreground: color-mix(in srgb, var(--foreground) 68%, var(--background));
+    --font-sans: 'Geist', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+    --font-heading: 'Geist', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+  }
+
+  /* Lamina: warm sheet over a frame; panels are tinted, not outlined. */
+  html[data-style='lamina'] {
+    --radius: 0.625rem;
+    --shape-lg: 16px;
+    --border: color-mix(in srgb, var(--foreground) 9%, var(--surface));
+    --muted-foreground: color-mix(in srgb, var(--foreground) 70%, var(--background));
+    --font-sans: 'Manrope', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+    --font-heading: 'Manrope', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+  }
+
+  /* Riel: compact and dark by default, small radii, Plex. */
+  html[data-style='riel'] {
+    --radius: 0.5rem;
+    --shape-full: 8px;
+    --shape-lg: 8px;
+    --border: color-mix(in srgb, var(--foreground) 14%, var(--background));
+    --muted-foreground: color-mix(in srgb, var(--foreground) 66%, var(--background));
+    --font-sans: 'IBM Plex Sans', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+    --font-heading: 'IBM Plex Sans', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+  }
+
+  /* Dock: cream, rounded panels, Bricolage headings. */
+  html[data-style='dock'] {
+    --radius: 0.875rem;
+    --shape-lg: 24px;
+    --border: color-mix(in srgb, var(--foreground) 10%, var(--background));
+    --muted-foreground: color-mix(in srgb, var(--foreground) 68%, var(--background));
+    --font-sans: 'Bricolage Grotesque', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+    --font-heading: 'Bricolage Grotesque', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+  }
+
+  /* Chicle (style.tetsustudio.com/s/chicle): milk and ultraviolet, very round. */
+  html[data-style='chicle'] {
+    --radius: 1rem;
+    --shape-lg: 28px;
+    --border: color-mix(in srgb, var(--foreground) 12%, var(--background));
+    --muted-foreground: color-mix(in srgb, var(--foreground) 70%, var(--background));
+    --font-sans: 'Host Grotesk', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+    --font-heading: 'Anybody', 'Host Grotesk', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+  }
+
+  /* Consola: amber terminal, square, 1px lines, JetBrains Mono everywhere. */
+  html[data-style='consola'] {
+    --radius: 0rem;
+    --shape-full: 0px;
+    --shape-lg: 0px;
+    --style-border: 1px;
+    --border: color-mix(in srgb, var(--foreground) 24%, var(--background));
+    --input: color-mix(in srgb, var(--foreground) 36%, var(--background));
+    --muted-foreground: color-mix(in srgb, var(--foreground) 66%, var(--background));
+    --font-sans: var(--font-jetbrains, ui-monospace, monospace);
+    --font-heading: var(--font-jetbrains, ui-monospace, monospace);
+    --font-mono: var(--font-jetbrains, ui-monospace, monospace);
+    font-size: 87.5%;
+  }
+
+  /* Revista: cream paper, square corners, rules, Newsreader headlines. */
+  html[data-style='revista'] {
+    --radius: 0rem;
+    --shape-full: 0px;
+    --shape-lg: 0px;
+    --border: color-mix(in srgb, var(--foreground) 22%, var(--background));
+    --input: var(--foreground);
+    --muted-foreground: color-mix(in srgb, var(--foreground) 74%, var(--background));
+    --font-sans: 'Inter Tight', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+    --font-heading: var(--font-newsreader, Georgia, serif);
+  }
+
+  /* Mosaico: big round blocks on soft gray, no borders. */
+  html[data-style='mosaico'] {
+    --radius: 0.875rem;
+    --shape-lg: 28px;
+    --border: color-mix(in srgb, var(--foreground) 7%, var(--background));
+    --muted-foreground: color-mix(in srgb, var(--foreground) 66%, var(--background));
+    --font-sans: 'Plus Jakarta Sans', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+    --font-heading: 'Plus Jakarta Sans', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+  }
+
+  /* Zen: no chrome, hairlines, Geist body and Instrument Serif headlines. */
+  html[data-style='zen'] {
+    --radius: 0.5rem;
+    --shape-lg: 8px;
+    --border: color-mix(in srgb, var(--foreground) 9%, var(--background));
+    --muted-foreground: color-mix(in srgb, var(--foreground) 62%, var(--background));
+    --font-sans: 'Geist', var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+    --font-heading: 'Instrument Serif', var(--font-newsreader, Georgia, serif);
+  }
+
+  /* Escritorio: retro windows, 2px black borders, Space Mono and Silkscreen. */
+  html[data-style='escritorio'] {
+    --radius: 0rem;
+    --shape-full: 0px;
+    --shape-lg: 0px;
+    --style-border: 2px;
+    --border: var(--foreground);
+    --input: var(--foreground);
+    --switch-thumb-off: var(--background);
+    --muted-foreground: color-mix(in srgb, var(--foreground) 78%, var(--background));
+    --font-sans: 'Space Mono', var(--font-jetbrains, ui-monospace, monospace);
+    --font-heading: 'Silkscreen', 'Space Mono', var(--font-jetbrains, ui-monospace, monospace);
+    --font-mono: 'Space Mono', var(--font-jetbrains, ui-monospace, monospace);
+    font-size: 87.5%;
+  }
+
   /* In light mode a white thumb barely shows on the track; in dark it does. */
   html[data-style='recto']:not(.dark),
   html[data-style='caramelo']:not(.dark),
   html[data-style='tetsu']:not(.dark),
-  html[data-style='vidrio']:not(.dark) {
+  html[data-style='vidrio']:not(.dark),
+  html[data-style='isla']:not(.dark),
+  html[data-style='lamina']:not(.dark),
+  html[data-style='riel']:not(.dark),
+  html[data-style='dock']:not(.dark),
+  html[data-style='chicle']:not(.dark),
+  html[data-style='consola']:not(.dark),
+  html[data-style='revista']:not(.dark),
+  html[data-style='mosaico']:not(.dark),
+  html[data-style='zen']:not(.dark) {
     --switch-thumb-off: var(--muted-foreground);
   }
 
@@ -206,8 +342,121 @@ html[data-style='vidrio']
     0 12px 32px -12px rgb(22 25 29 / 0.18);
 }
 
+html[data-style='dock'] :is(h1, h2, h3) {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+html[data-style='chicle'] :is(h1, h2, h3) {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 115;
+  letter-spacing: -0.02em;
+}
+
+html[data-style='consola'] :is(h1, h2, h3) {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+html[data-style='revista'] :is(h1, h2, h3) {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+html[data-style='mosaico'] :is(h1, h2, h3) {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+html[data-style='zen'] :is(h1, h2, h3) {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+html[data-style='escritorio'] :is(h1, h2, h3) {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Hard 2px shadow, a lighter version of Bloque's. */
+html[data-style='escritorio']
+  :is([data-slot='button'], [data-slot$='-trigger']):is(
+    [data-variant='default'],
+    [data-variant='outline'],
+    [data-variant='secondary']
+  ) {
+  border-color: var(--foreground);
+  box-shadow: 2px 2px 0 var(--foreground);
+}
+
+html[data-style='escritorio']
+  :is(
+    [data-slot='dialog-content'],
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='dropdown-menu-content']
+  ) {
+  border: 2px solid var(--foreground);
+  box-shadow: 4px 4px 0 var(--foreground);
+}
+
+/* Soft floating shadow for overlays. */
+html[data-style='isla']
+  :is(
+    [data-slot='dialog-content'],
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='dropdown-menu-content']
+  ),
+html[data-style='mosaico']
+  :is(
+    [data-slot='dialog-content'],
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='dropdown-menu-content']
+  ) {
+  box-shadow:
+    0 1px 2px rgb(20 22 27 / 0.05),
+    0 10px 28px -12px rgb(20 22 27 / 0.28);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-style] :is([data-slot='button'], [data-slot$='-trigger'])[data-variant]:hover {
     transform: none !important;
+  }
+}
+
+/* Optional shell surfaces. An app shell paints its header with --shell-header
+   and the active nav item with --shell-active, falling back to its own colors
+   when a style leaves them unset. Only the styles whose look depends on them
+   set them. */
+@layer base {
+  /* shell surfaces: chicle */
+  html[data-style='chicle'] {
+    --shell-header: var(--brand);
+    --shell-header-foreground: var(--brand-foreground);
+    --shell-active: var(--background);
+    --shell-active-foreground: var(--foreground);
+  }
+
+  /* shell surfaces: isla */
+  /* shell surfaces: riel */
+  html[data-style='isla'],
+  html[data-style='riel'] {
+    --shell-active: var(--brand);
+    --shell-active-foreground: var(--brand-foreground);
+  }
+
+  /* shell surfaces: escritorio */
+  html[data-style='escritorio'] {
+    --shell-active: var(--foreground);
+    --shell-active-foreground: var(--background);
   }
 }

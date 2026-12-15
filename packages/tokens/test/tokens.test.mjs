@@ -4,10 +4,14 @@ import { test } from 'node:test'
 import {
   COLOR_THEME_PRESETS,
   GALLERY_THEMES,
+  OPTIONAL_THEME_VARIABLES,
   REQUIRED_THEME_VARIABLES,
+  SHELL_IDS,
+  styleShell,
   STYLE_IDS,
   VISUAL_STYLES,
   contrastRatio,
+  isShellId,
   parseThemeCss,
   readableOn,
   validateTheme,
@@ -78,4 +82,51 @@ test('every gallery theme passes the contract', () => {
     const css = readFileSync(`dist/themes/${id}.css`, 'utf8')
     assert.deepEqual(validateTheme(parseThemeCss(css, id)), [], id)
   }
+})
+
+test('shell ids and the shell of every style', () => {
+  assert.deepEqual([...SHELL_IDS], ['docked', 'floating', 'inset', 'bare', 'rail', 'dock', 'topnav'])
+  assert.ok(isShellId('rail'))
+  assert.ok(!isShellId('sidebar'))
+  const expected = {
+    original: 'docked', recto: 'docked', papel: 'docked', bloque: 'docked', caramelo: 'docked',
+    tetsu: 'docked', vidrio: 'docked',
+    isla: 'floating', lamina: 'inset', riel: 'rail', dock: 'dock', chicle: 'topnav',
+    consola: 'topnav', revista: 'topnav', mosaico: 'topnav', zen: 'bare', escritorio: 'floating',
+  }
+  assert.deepEqual(Object.fromEntries(STYLE_IDS.map((id) => [id, VISUAL_STYLES[id].shell])), expected)
+})
+
+test('a style without shell falls back to docked', () => {
+  assert.equal(styleShell(undefined), 'docked')
+  assert.equal(styleShell({}), 'docked')
+  assert.equal(styleShell({ shell: 'nope' }), 'docked')
+  assert.equal(styleShell(VISUAL_STYLES.riel), 'rail')
+})
+
+test('shell surface variables are optional contract and set where the style needs them', () => {
+  for (const v of ['--shell-header', '--shell-header-foreground', '--shell-active', '--shell-active-foreground']) {
+    assert.ok(OPTIONAL_THEME_VARIABLES.includes(v), v)
+  }
+  const css = readFileSync('dist/css/styles.css', 'utf8')
+  const block = (id) => css.slice(css.indexOf(`/* shell surfaces: ${id} */`))
+  assert.match(block('chicle'), /--shell-header:\s*var\(--brand\)/)
+  for (const id of ['isla', 'riel', 'escritorio']) assert.match(block(id), /--shell-active:/, id)
+})
+
+test('the ten shell styles are app styles', () => {
+  for (const id of ['isla', 'lamina', 'riel', 'dock', 'chicle', 'consola', 'revista', 'mosaico', 'zen', 'escritorio']) {
+    assert.ok(STYLE_IDS.includes(id), id)
+    assert.ok(VISUAL_STYLES[id].accentIsPrimary, `${id} accent is primary`)
+  }
+  for (const id of ['riel', 'consola']) assert.equal(VISUAL_STYLES[id].defaultMode, 'dark', id)
+})
+
+test('every style block exists in styles.css and palette families are unique', () => {
+  const css = readFileSync('dist/css/styles.css', 'utf8')
+  for (const id of STYLE_IDS) {
+    if (id !== 'original') assert.ok(css.includes(`html[data-style='${id}']`), id)
+  }
+  const families = COLOR_THEME_PRESETS.map((p) => `${p.style}/${p.id}`)
+  assert.equal(new Set(families).size, families.length)
 })

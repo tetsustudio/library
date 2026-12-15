@@ -1,5 +1,11 @@
 # @tetsustudio/tokens
 
+## 0.3.0
+
+### Minor Changes
+
+- Add ten styles: `isla`, `lamina`, `riel`, `dock`, `chicle`, `consola`, `revista`, `mosaico`, `zen` and `escritorio`, each with a default light and dark palette that passes AA and a block in `styles.css` (radius, shapes, borders, fonts). `VisualStyle` gets an optional `shell` field with the app structure the style uses by default, read through `styleShell()` (`docked` when missing), and the package exports `SHELL_IDS`, `ShellId` and `isShellId` (`docked`, `floating`, `inset`, `bare`, `rail`, `dock`, `topnav`). The seven existing styles use `docked`. Optional `--shell-header`, `--shell-header-foreground`, `--shell-active` and `--shell-active-foreground` variables (set by chicle, isla, riel and escritorio) let an app shell paint its header band and active nav item.
+
 ## 0.2.1
 
 ### Patch Changes

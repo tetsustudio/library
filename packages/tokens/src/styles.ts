@@ -1,7 +1,7 @@
 // Visual styles. A style sets shape and type (its CSS lives in css/styles.css);
 // a palette sets four tones (background, surface, foreground, accent). Apps pick
 // a style with <html data-style="<id>"> and a palette with the generated
-// css/palettes.css or applyPalette(). test/contrast.test.ts checks every palette.
+// css/palettes.css or applyPalette(). test/tokens.test.mjs checks every palette.
 export interface LocalizedText {
   es: string
   en: string
@@ -17,11 +17,36 @@ export const STYLE_IDS = [
   'caramelo',
   'tetsu',
   'vidrio',
+  'isla',
+  'lamina',
+  'riel',
+  'dock',
+  'chicle',
+  'consola',
+  'revista',
+  'mosaico',
+  'zen',
+  'escritorio',
 ] as const
 export type StyleId = (typeof STYLE_IDS)[number]
 
 export function isStyleId(value: unknown): value is StyleId {
   return typeof value === 'string' && (STYLE_IDS as readonly string[]).includes(value)
+}
+
+// App structures. A style names the one it uses by default; an app can still
+// pair any style with any shell.
+export const SHELL_IDS = ['docked', 'floating', 'inset', 'bare', 'rail', 'dock', 'topnav'] as const
+export type ShellId = (typeof SHELL_IDS)[number]
+
+export function isShellId(value: unknown): value is ShellId {
+  return typeof value === 'string' && (SHELL_IDS as readonly string[]).includes(value)
+}
+
+// The shell a style uses; 'docked' (sidebar and header with lines, the
+// original layout) when the style names none or an unknown one.
+export function styleShell(style: { shell?: unknown } | undefined): ShellId {
+  return isShellId(style?.shell) ? style.shell : 'docked'
 }
 
 // localStorage key of the style the user picked; without one, the app's default.
@@ -35,6 +60,9 @@ export interface VisualStyle {
   // In Original the accent is sparse and the primary button stays inverted;
   // in the others the accent paints the primary button.
   accentIsPrimary: boolean
+  // The app structure the style uses by default. Optional so styles defined
+  // outside this package keep compiling; read it through styleShell().
+  shell?: ShellId
   // Google Fonts ids the style needs, loaded with a <link> at runtime.
   // Its block in css/styles.css names them.
   googleFonts?: readonly string[]
@@ -52,6 +80,7 @@ export const VISUAL_STYLES: Record<StyleId, VisualStyle> = {
     defaultFamily: 'mono',
     defaultMode: 'dark',
     accentIsPrimary: false,
+    shell: 'docked',
     sample: { font: 'var(--font-nunito)', radius: '9999px' },
   },
   recto: {
@@ -63,6 +92,7 @@ export const VISUAL_STYLES: Record<StyleId, VisualStyle> = {
     defaultFamily: 'graphite',
     defaultMode: 'dark',
     accentIsPrimary: true,
+    shell: 'docked',
     sample: { font: 'var(--font-inter)', radius: '0px' },
   },
   papel: {
@@ -74,6 +104,7 @@ export const VISUAL_STYLES: Record<StyleId, VisualStyle> = {
     defaultFamily: 'ink',
     defaultMode: 'light',
     accentIsPrimary: true,
+    shell: 'docked',
     sample: { font: 'var(--font-newsreader)', radius: '3px' },
   },
   bloque: {
@@ -85,6 +116,7 @@ export const VISUAL_STYLES: Record<StyleId, VisualStyle> = {
     defaultFamily: 'lemon',
     defaultMode: 'light',
     accentIsPrimary: true,
+    shell: 'docked',
     sample: { font: 'var(--font-archivo-black)', radius: '0px' },
   },
   caramelo: {
@@ -96,6 +128,7 @@ export const VISUAL_STYLES: Record<StyleId, VisualStyle> = {
     defaultFamily: 'grape',
     defaultMode: 'light',
     accentIsPrimary: true,
+    shell: 'docked',
     sample: { font: 'var(--font-fredoka)', radius: '20px' },
   },
   // From style.tetsustudio.com/s/tetsu/tokens.json: ember on near-black, the
@@ -109,6 +142,7 @@ export const VISUAL_STYLES: Record<StyleId, VisualStyle> = {
     defaultFamily: 'brasa',
     defaultMode: 'dark',
     accentIsPrimary: false,
+    shell: 'docked',
     sample: { font: 'var(--font-inter)', radius: '4px' },
   },
   // From style.tetsustudio.com/s/vidrio/tokens.json.
@@ -121,8 +155,141 @@ export const VISUAL_STYLES: Record<StyleId, VisualStyle> = {
     defaultFamily: 'cobalto',
     defaultMode: 'light',
     accentIsPrimary: true,
+    shell: 'docked',
     sample: { font: "'Funnel Display', var(--font-inter)", radius: '6px' },
     googleFonts: ['funnel-sans', 'funnel-display', 'martian-mono'],
+  },
+  // Ten styles that also change the app structure (see `shell`). Tones and shape
+  // follow the shells gallery; fonts load at runtime like Vidrio's.
+  isla: {
+    label: { es: 'Isla', en: 'Island' },
+    description: {
+      es: 'Paneles flotantes con sombra suave y todo en píldora.',
+      en: 'Floating panels with soft shadows and pill shapes.',
+    },
+    defaultFamily: 'neblina',
+    defaultMode: 'light',
+    accentIsPrimary: true,
+    shell: 'floating',
+    sample: { font: "'Geist', var(--font-inter)", radius: '12px' },
+    googleFonts: ['geist'],
+  },
+  lamina: {
+    label: { es: 'Lámina', en: 'Sheet' },
+    description: {
+      es: 'El contenido sobre una hoja cálida, sin líneas en el marco.',
+      en: 'Content on a warm sheet, with no lines on the frame.',
+    },
+    defaultFamily: 'arena',
+    defaultMode: 'light',
+    accentIsPrimary: true,
+    shell: 'inset',
+    sample: { font: "'Manrope', var(--font-inter)", radius: '10px' },
+    googleFonts: ['manrope'],
+  },
+  riel: {
+    label: { es: 'Riel', en: 'Rail' },
+    description: {
+      es: 'Oscuro y compacto, con riel de íconos y turquesa.',
+      en: 'Dark and compact, with an icon rail and teal.',
+    },
+    defaultFamily: 'turquesa',
+    defaultMode: 'dark',
+    accentIsPrimary: true,
+    shell: 'rail',
+    sample: { font: "'IBM Plex Sans', var(--font-inter)", radius: '8px' },
+    googleFonts: ['ibm-plex-sans'],
+  },
+  dock: {
+    label: { es: 'Dock', en: 'Dock' },
+    description: {
+      es: 'Crema y naranja, con una barra flotante abajo.',
+      en: 'Cream and orange, with a floating bar at the bottom.',
+    },
+    defaultFamily: 'brasero',
+    defaultMode: 'light',
+    accentIsPrimary: true,
+    shell: 'dock',
+    sample: { font: "'Bricolage Grotesque', var(--font-inter)", radius: '14px' },
+    googleFonts: ['bricolage-grotesque'],
+  },
+  // From style.tetsustudio.com/s/chicle (the gallery theme keeps its own tones).
+  chicle: {
+    label: { es: 'Chicle', en: 'Bubblegum' },
+    description: {
+      es: 'Leche y ultravioleta, Anybody ancha y botones saltarines.',
+      en: 'Milk and ultraviolet, wide Anybody type and bouncy buttons.',
+    },
+    defaultFamily: 'ultravioleta',
+    defaultMode: 'light',
+    accentIsPrimary: true,
+    shell: 'topnav',
+    sample: { font: "'Anybody', var(--font-inter)", radius: '28px' },
+    googleFonts: ['anybody', 'host-grotesk'],
+  },
+  consola: {
+    label: { es: 'Consola', en: 'Console' },
+    description: {
+      es: 'Terminal en ámbar: monoespaciada, recta y de líneas finas.',
+      en: 'An amber terminal: monospaced, square and thin-lined.',
+    },
+    defaultFamily: 'ambar',
+    defaultMode: 'dark',
+    accentIsPrimary: true,
+    shell: 'topnav',
+    sample: { font: 'var(--font-jetbrains)', radius: '0px' },
+  },
+  revista: {
+    label: { es: 'Revista', en: 'Magazine' },
+    description: {
+      es: 'Editorial en papel crema, con titulares serif y reglas.',
+      en: 'Editorial on cream paper, with serif headlines and rules.',
+    },
+    defaultFamily: 'prensa',
+    defaultMode: 'light',
+    accentIsPrimary: true,
+    shell: 'topnav',
+    sample: { font: 'var(--font-newsreader)', radius: '0px' },
+    googleFonts: ['inter-tight'],
+  },
+  mosaico: {
+    label: { es: 'Mosaico', en: 'Mosaic' },
+    description: {
+      es: 'Bloques redondos y azul eléctrico sobre gris suave.',
+      en: 'Round blocks and electric blue on soft gray.',
+    },
+    defaultFamily: 'zafiro',
+    defaultMode: 'light',
+    accentIsPrimary: true,
+    shell: 'topnav',
+    sample: { font: "'Plus Jakarta Sans', var(--font-inter)", radius: '28px' },
+    googleFonts: ['plus-jakarta-sans'],
+  },
+  zen: {
+    label: { es: 'Zen', en: 'Zen' },
+    description: {
+      es: 'Sin cromo ni cajas: mucho aire y titulares en serif.',
+      en: 'No chrome or boxes: plenty of air and serif headlines.',
+    },
+    defaultFamily: 'tiza',
+    defaultMode: 'light',
+    accentIsPrimary: true,
+    shell: 'bare',
+    sample: { font: "'Instrument Serif', var(--font-newsreader)", radius: '8px' },
+    googleFonts: ['geist', 'instrument-serif'],
+  },
+  escritorio: {
+    label: { es: 'Escritorio', en: 'Desktop' },
+    description: {
+      es: 'Ventanas retro con borde grueso, Space Mono y Silkscreen.',
+      en: 'Retro windows with thick borders, Space Mono and Silkscreen.',
+    },
+    defaultFamily: 'retro',
+    defaultMode: 'light',
+    accentIsPrimary: true,
+    shell: 'floating',
+    sample: { font: "'Silkscreen', var(--font-jetbrains)", radius: '0px' },
+    googleFonts: ['space-mono', 'silkscreen'],
   },
 }
 
@@ -214,7 +381,29 @@ export const COLOR_THEME_PRESETS: ColorTheme[] = [
     ['#f3f4f1', '#ffffff', '#16191d', '#1747ff'], ['#0e1013', '#15181c', '#eceeef', '#6e8bff']),
   ...palette('vidrio', 'grafito', { es: 'Grafito', en: 'Graphite' },
     ['#f3f4f1', '#ffffff', '#16191d', '#16191d'], ['#0e1013', '#15181c', '#eceeef', '#eceeef']),
+
+  ...palette('isla', 'neblina', { es: 'Neblina', en: 'Mist' },
+    ['#e8eaef', '#ffffff', '#14161b', '#3346f0'], ['#0f1117', '#1a1d26', '#eceef4', '#8c99ff']),
+  ...palette('lamina', 'arena', { es: 'Arena', en: 'Sand' },
+    ['#e6dfd2', '#fffdf8', '#231d16', '#b9450f'], ['#1a1612', '#26211b', '#f1eadf', '#f08a52']),
+  ...palette('riel', 'turquesa', { es: 'Turquesa', en: 'Teal' },
+    ['#f1f4f5', '#ffffff', '#14181b', '#0b7a6e'], ['#1d1f24', '#23262c', '#e9ebee', '#2dd4bf']),
+  ...palette('dock', 'brasero', { es: 'Brasero', en: 'Brazier' },
+    ['#f5f2eb', '#ffffff', '#17140f', '#c93d0a'], ['#17140f', '#232019', '#f5f2eb', '#ff7a47']),
+  ...palette('chicle', 'ultravioleta', { es: 'Ultravioleta', en: 'Ultraviolet' },
+    ['#fff6fb', '#ffffff', '#1a0b2e', '#7a2bff'], ['#1a0b2e', '#281035', '#ffe9f5', '#b98cff']),
+  ...palette('consola', 'ambar', { es: 'Ámbar', en: 'Amber' },
+    ['#f4f1e4', '#fffdf4', '#1e1c14', '#8a5a00'], ['#0b0c0a', '#141510', '#dad6c5', '#ffb000']),
+  ...palette('revista', 'prensa', { es: 'Prensa', en: 'Press' },
+    ['#f2eee4', '#faf7ef', '#1b1a17', '#a8231b'], ['#161512', '#201e1a', '#f0ebdd', '#ff7b6b']),
+  ...palette('mosaico', 'zafiro', { es: 'Zafiro', en: 'Sapphire' },
+    ['#eeeef3', '#ffffff', '#111116', '#0a6cff'], ['#0d0d12', '#181820', '#ededf3', '#5c9dff']),
+  ...palette('zen', 'tiza', { es: 'Tiza', en: 'Chalk' },
+    ['#fafaf7', '#ffffff', '#1a1a18', '#1a1a18'], ['#121211', '#1c1c1a', '#edede8', '#edede8']),
+  ...palette('escritorio', 'retro', { es: 'Retro', en: 'Retro' },
+    ['#62968f', '#efece3', '#111111', '#2747d0'], ['#1f302e', '#2b2a26', '#efece3', '#8fa5ff']),
 ]
+
 
 export function stylePalettes(style: StyleId): ColorTheme[] {
   return COLOR_THEME_PRESETS.filter((preset) => preset.style === style)
