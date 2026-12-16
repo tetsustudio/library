@@ -1,7 +1,7 @@
-import type { BatchRow, GridOptions } from '../model/gridModel.js';
+import type { BatchRow, CellMessages, GridOptions, Id } from '../model/gridModel.js';
 
 /** A server row: the store needs its id and an optimistic-concurrency version. */
-export interface ApiRowBase { id: number; version: number }
+export interface ApiRowBase { id: Id; version: number }
 
 export type CellErrors<F extends string> = Record<string, Partial<Record<F, string>>>;
 
@@ -12,7 +12,7 @@ export type BatchResult<A> =
     | { index: number; status: 'conflict'; current: A; errors?: Record<string, string> };
 
 export interface PatchRequest<F extends string> {
-    id: number;
+    id: Id;
     field: F;
     value: unknown;
     /** Version of the row the user saw. */
@@ -27,17 +27,17 @@ export interface PatchRequest<F extends string> {
  */
 export interface GridTransport<A extends ApiRowBase, F extends string> {
     /** Every row of the scope plus the option lists the columns need. */
-    fetchAll: (scopeId: number) => Promise<{ rows: A[]; options: GridOptions; notice?: string | null }>;
+    fetchAll: (scopeId: Id) => Promise<{ rows: A[]; options: GridOptions; notice?: string | null }>;
     /** Saves one cell. Throw `GridConflictError(current)` when the version is stale. */
     patch: (request: PatchRequest<F>) => Promise<A | undefined | void>;
     /** Creates and updates many rows (a paste, a new row). Counts are derived from `results` when missing. */
-    batch: (scopeId: number, rows: BatchRow<F>[]) => Promise<{ results: BatchResult<A>[]; created?: number; updated?: number; failed?: number }>;
+    batch: (scopeId: Id, rows: BatchRow<F>[]) => Promise<{ results: BatchResult<A>[]; created?: number; updated?: number; failed?: number }>;
     /** Present = rows can be deleted. */
-    delete?: (ids: number[]) => Promise<unknown>;
+    delete?: (ids: Id[]) => Promise<unknown>;
 }
 
 export interface PresenceCursor {
-    rowId: number | null;
+    rowId: Id | null;
     col: string;
     range?: { x: number; y: number; width: number; height: number };
     editing: boolean;
@@ -45,7 +45,7 @@ export interface PresenceCursor {
 
 export interface PresenceMember {
     connId: string;
-    userId: number;
+    userId: Id;
     name: string;
     color: string;
     cursor: PresenceCursor | null;
@@ -55,7 +55,7 @@ export interface PresenceMember {
 export type GridRealtimeEvent<A> =
     | { type: 'status'; status: 'connecting' | 'open' | 'closed' }
     | { type: 'rows'; rows: A[] }
-    | { type: 'removed'; ids: number[] }
+    | { type: 'removed'; ids: Id[] }
     | { type: 'presence'; members: PresenceMember[]; connId?: string | null }
     | { type: 'error'; message: string };
 
@@ -65,7 +65,7 @@ export type GridRealtimeEvent<A> =
  * one the store reloads to catch up on what it missed.
  */
 export interface GridRealtime<A> {
-    subscribe: (scopeId: number, emit: (event: GridRealtimeEvent<A>) => void) => () => void;
+    subscribe: (scopeId: Id, emit: (event: GridRealtimeEvent<A>) => void) => () => void;
     /** Broadcast my cursor (debounced by the store; re-sent after a reconnect). */
     sendCursor?: (cursor: PresenceCursor | null) => void;
 }
@@ -84,6 +84,8 @@ export interface GridMessages {
     emptyValue: string;
     pasted: (p: { created: number; updated: number; failed: number }) => string;
     deleted: (count: number) => string;
+    /** Validation text of pasted cells. */
+    cell: CellMessages;
 }
 
 /** Throw it from `transport.patch` when the row changed since the user saw it. */

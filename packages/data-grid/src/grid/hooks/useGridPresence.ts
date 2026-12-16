@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Highlight } from '@glideapps/glide-data-grid';
-import type { GridColumnDef, GridRow } from '../../model/gridModel.js';
+import type { GridColumnDef, GridRow, Id } from '../../model/gridModel.js';
 import type { PresenceMember } from '../../store/types.js';
 
 /** Other users' cursors as grid highlights (solid while they edit, dashed otherwise) and the avatar list. */
@@ -21,7 +21,7 @@ export function useGridPresence(members: PresenceMember[], connId: string | null
         }), [members, connId, rows, columns]);
 
     const others = useMemo(() => {
-        const byUser = new Map<number, { userId: number; name: string; color: string; editing: boolean }>();
+        const byUser = new Map<Id, { userId: Id; name: string; color: string; editing: boolean }>();
         for (const m of members) {
             if (m.connId === connId) continue;
             const prev = byUser.get(m.userId);

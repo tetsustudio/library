@@ -148,14 +148,14 @@ export function DataGrid<F extends string>(props: DataGridProps<F>) {
         // An editor that picked an option knows the exact value; an empty pick falls back to parsing.
         const picked = edited.__picked;
         const hasPick = picked !== undefined && picked !== null && !(Array.isArray(picked) && picked.length === 0);
-        const parsed = hasPick ? { value: picked } : parseCellInput(def, edited.data, options);
+        const parsed = hasPick ? { value: picked } : parseCellInput(def, edited.data, options, labels.cell);
         if ('error' in parsed) {
             onCellError(seen.rowKey, def.field, parsed.error);
             return;
         }
         if (JSON.stringify(parsed.value) === JSON.stringify(seen.base ?? null)) return;
         onEditCell(seen.rowKey, def.field, parsed.value, { version: seen.version, base: seen.base });
-    }, [columns, options, onEditCell, onCellError]);
+    }, [columns, options, labels.cell, onEditCell, onCellError]);
 
     const handlePaste = useCallback((target: Item, values: readonly (readonly string[])[]) => {
         if (readOnly) return false;

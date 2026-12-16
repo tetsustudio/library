@@ -1,4 +1,4 @@
-/** User-facing text of the table view. Defaults are Spanish (es-AR), as in the source app. */
+/** User-facing text of the table view. Defaults are English; `ES_TABLE_LABELS` is the Spanish set. */
 export interface TableLabels {
     search: string;
     clear: string;
@@ -25,6 +25,32 @@ export interface TableLabels {
 }
 
 export const DEFAULT_TABLE_LABELS: TableLabels = {
+    search: 'Search…',
+    clear: 'Clear',
+    create: 'New',
+    showFilters: 'Show filters',
+    columns: 'Show/hide columns',
+    density: 'Change density',
+    refreshing: 'Refreshing data…',
+    emptyTitle: 'Nothing to show',
+    empty: 'No data found',
+    selectAll: 'Select all',
+    selectRow: 'Select row',
+    edit: 'Edit',
+    delete: 'Delete',
+    restore: 'Restore',
+    selected: (n) => `${n} selected`,
+    selectable: (n) => `${n} selectable`,
+    hiddenColumns: (n) => `${n} hidden ${n === 1 ? 'column' : 'columns'}`,
+    pagination: 'Pagination',
+    previous: 'Previous',
+    next: 'Next',
+    page: (c, t) => `Page ${c} of ${t}`,
+    range: (from, to, total) => `${from}–${to} of ${total}`,
+};
+
+/** Spanish (es-AR) text of the table view. */
+export const ES_TABLE_LABELS: TableLabels = {
     search: 'Buscar…',
     clear: 'Limpiar',
     create: 'Nuevo',

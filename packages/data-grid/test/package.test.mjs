@@ -8,7 +8,8 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { themeFromTokens, errorCellTheme, toRgb } from '../dist/theme/tokenTheme.js';
 import { DataTable } from '../dist/table/DataTable.js';
-import { DataView } from '../dist/view/DataView.js';
+import { DataView, ES_VIEW_LABELS } from '../dist/view/DataView.js';
+import { ES_TABLE_LABELS } from '../dist/table/labels.js';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
 const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
@@ -52,7 +53,7 @@ test('DataTable renders rows, actions and the empty state on the server', () => 
   const html = renderToStaticMarkup(h(DataTable, { data: [{ id: 1, name: 'Molino' }], columns, onDelete: () => {} }));
   assert.match(html, /<th[^>]*>Nombre<\/th>/);
   assert.match(html, /<td[^>]*>Molino<\/td>/);
-  assert.match(html, /aria-label="Eliminar"/);
+  assert.match(html, /aria-label="Delete"/);
   const empty = renderToStaticMarkup(h(DataTable, { data: [], columns, emptyText: 'Sin proveedores' }));
   assert.match(empty, /Sin proveedores/);
 });
@@ -61,7 +62,32 @@ test('DataView mounts only the active view and marks it', () => {
   const html = renderToStaticMarkup(h(DataView, { view: 'sheet', onViewChange: () => {}, table: h('p', null, 'TABLE'), sheet: h('p', null, 'SHEET') }));
   assert.match(html, /SHEET/);
   assert.doesNotMatch(html, /TABLE/);
+  assert.match(html, /aria-checked="true"[^>]*>Sheet</);
+});
+
+test('DataView: views locks an instance to one view or both', () => {
+  const parts = { table: h('p', null, 'TABLE'), sheet: h('p', null, 'SHEET') };
+  const both = renderToStaticMarkup(h(DataView, { ...parts }));
+  assert.match(both, /role="radiogroup"/);
+  assert.match(both, /aria-label="View"/);
+  assert.match(both, /TABLE/, 'without view it starts on the first allowed one');
+  const tableOnly = renderToStaticMarkup(h(DataView, { ...parts, views: ['table'], view: 'sheet' }));
+  assert.doesNotMatch(tableOnly, /role="radiogroup"/, 'one view: no switch');
+  assert.match(tableOnly, /TABLE/, 'a view outside the lock falls back to an allowed one');
+  assert.doesNotMatch(tableOnly, /SHEET/);
+  const sheetOnly = renderToStaticMarkup(h(DataView, { ...parts, views: ['sheet'] }));
+  assert.match(sheetOnly, /SHEET/);
+  assert.doesNotMatch(sheetOnly, /radiogroup|TABLE/);
+});
+
+test('DataView and DataTable take the Spanish labels', () => {
+  const html = renderToStaticMarkup(h(DataView, { view: 'sheet', labels: ES_VIEW_LABELS, table: null, sheet: null }));
+  assert.match(html, /aria-label="Vista"/);
   assert.match(html, /aria-checked="true"[^>]*>Planilla</);
+  const columns = [{ header: 'Nombre', accessor: 'name' }];
+  const table = renderToStaticMarkup(h(DataTable, { data: [{ id: 'u-1', name: 'Molino' }], columns, onDelete: () => {}, labels: ES_TABLE_LABELS }));
+  assert.match(table, /aria-label="Eliminar"/);
+  assert.match(renderToStaticMarkup(h(DataTable, { data: [{ id: 'u-1', name: 'Molino' }], columns, onDelete: () => {} })), /aria-label="Delete"/);
 });
 
 test("component entry files keep their 'use client' banner", () => {
@@ -99,5 +125,8 @@ test('GridSheet server-renders its frame without touching window', async () => {
   });
   const html = renderToString(h(GridSheet, { store, scopeId: 1, columns }));
   assert.match(html, /class="tds-grid"/);
-  assert.match(html, /Todos los cambios guardados/);
+  assert.match(html, /All changes saved/);
+  const { ES_GRID_LABELS } = await import('../dist/index.js');
+  const es = renderToString(h(GridSheet, { store, scopeId: 'tenant-a', columns, labels: ES_GRID_LABELS }));
+  assert.match(es, /Todos los cambios guardados/);
 });

@@ -1,0 +1,10 @@
+---
+'@tetsustudio/data-grid': minor
+---
+
+Lock a table to its views, text ids and English defaults.
+
+- `DataView` takes `views` (`['table']`, `['sheet']` or both, the default). With one view the switch is not rendered, and a `view` outside the lock falls back to the first allowed one. `view` and `onViewChange` are now optional: without `view` the component keeps its own state.
+- Row, option, scope and presence user ids are `Id` (`string | number`), so uuid keys work. Multi-select values sort with `compareIds`.
+- **Breaking:** default text is English. The Spanish text the package shipped before is exported as `ES_TABLE_LABELS`, `ES_GRID_LABELS`, `ES_VIEW_LABELS`, `ES_GRID_MESSAGES` and `ES_CELL_MESSAGES`.
+- Cell validation text is configurable: `parseCellInput` and `planPaste` take a `CellMessages` (`GridLabels.cell` in the sheet and `GridMessages.cell` in the store).
