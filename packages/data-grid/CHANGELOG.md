@@ -1,5 +1,11 @@
 # @tetsustudio/data-grid
 
+## 0.2.1
+
+### Patch Changes
+
+- The sheet keeps the editor open when Enter or Tab confirms a value that does not parse: the text stays and the error shows under the input (Glide closed the editor and dropped what was typed). Text, number and enum columns now use the library's own single-line text box (Shift+Enter no longer inserts a line break). The table view's search box is named by its placeholder.
+
 ## 0.2.0
 
 ### Minor Changes

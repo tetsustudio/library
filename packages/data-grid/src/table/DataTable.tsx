@@ -94,7 +94,7 @@ function SearchInput({ onSearch, placeholder, value = '', clearLabel }: { onSear
     return (
         <div className="tds-search">
             <Icon d={ICONS.search} />
-            <input className="tds-input" autoCapitalize="none" placeholder={placeholder} value={term} onChange={(e) => setTerm(e.target.value)} />
+            <input className="tds-input" aria-label={placeholder} autoCapitalize="none" placeholder={placeholder} value={term} onChange={(e) => setTerm(e.target.value)} />
             {term && (
                 <button type="button" className="tds-icon-button tds-icon-button--sm" aria-label={clearLabel} onClick={() => setTerm('')}>
                     <Icon d={ICONS.clear} />
