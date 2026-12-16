@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import {
-    missingRequired, planPaste, plainTitle,
-    type BatchRow, type EditSeen, type GridColumnDef, type GridOptions, type GridRow, type RowValues,
+    DEFAULT_CELL_MESSAGES, ES_CELL_MESSAGES, missingRequired, planPaste, plainTitle,
+    type BatchRow, type Id, type Option, type EditSeen, type GridColumnDef, type GridOptions, type GridRow, type RowValues,
 } from '../model/gridModel.js';
 import {
     isGridConflict, type ApiRowBase, type BatchResult, type CellErrors, type GridMessages, type GridNotify,
@@ -36,14 +36,14 @@ export interface GridStoreConfig<A extends ApiRowBase, F extends string> {
     isRemoved?: (row: A) => boolean;
     /** A remote row not in the grid yet: false = it does not belong to this sheet. */
     acceptRemote?: (row: A) => boolean;
-    /** Override any user-facing text (defaults are Spanish, as in the source app). */
+    /** Override any user-facing text (defaults are English; `ES_GRID_MESSAGES` is the Spanish set). */
     messages?: Partial<GridMessages>;
 }
 
 export type GridConnection = 'none' | 'connecting' | 'open' | 'closed';
 
 export interface GridStoreState<A extends ApiRowBase, F extends string> {
-    scopeId: number | null;
+    scopeId: Id | null;
     rows: GridRow<F>[];
     options: GridOptions;
     cellErrors: CellErrors<F>;
@@ -59,8 +59,8 @@ export interface GridStoreState<A extends ApiRowBase, F extends string> {
     /** Informational message from the last load (e.g. the row cap was reached). */
     notice: string | null;
 
-    load: (scopeId: number) => Promise<void>;
-    connect: (scopeId: number) => void;
+    load: (scopeId: Id) => Promise<void>;
+    connect: (scopeId: Id) => void;
     disconnect: () => void;
     sendCursor: (cursor: PresenceCursor | null) => void;
     editCell: (rowKey: string, field: F, value: unknown, seen: EditSeen, opts?: { fromUndo?: boolean }) => Promise<void>;
@@ -71,7 +71,7 @@ export interface GridStoreState<A extends ApiRowBase, F extends string> {
     undo: () => Promise<void>;
     applyRemoteRows: (rows: A[]) => void;
     /** Rows that left what this user may see: dropped without notice. */
-    applyRemoteRemovals: (ids: number[]) => void;
+    applyRemoteRemovals: (ids: Id[]) => void;
     reset: () => void;
 }
 
@@ -79,6 +79,20 @@ const show = (v: unknown, multi: boolean, list: string, empty: string) =>
     Array.isArray(v) || multi ? list : v === null || v === undefined || v === '' ? empty : `"${String(v)}"`;
 
 export const DEFAULT_GRID_MESSAGES: GridMessages = {
+    conflict: ({ column, theirs, mine }) => `${column}: someone else changed it to ${theirs} while you were editing. ${mine} was not saved.`,
+    conflictCell: 'Conflict: someone else changed this value',
+    listValue: '(list)',
+    emptyValue: '(empty)',
+    pasted: ({ created, updated, failed }) => {
+        const parts = [`${created} created`, `${updated} updated`];
+        if (failed) parts.push(`${failed} with errors (marked in red)`);
+        return `Pasted: ${parts.join(', ')}`;
+    },
+    deleted: (count) => (count === 1 ? 'Row deleted' : `${count} rows deleted`),
+    cell: DEFAULT_CELL_MESSAGES,
+};
+
+export const ES_GRID_MESSAGES: GridMessages = {
     conflict: ({ column, theirs, mine }) => `${column}: otro usuario lo cambió a ${theirs} mientras editabas. No se guardó ${mine}.`,
     conflictCell: 'Conflicto: otro usuario cambió este valor',
     listValue: '(lista)',
@@ -89,6 +103,7 @@ export const DEFAULT_GRID_MESSAGES: GridMessages = {
         return `Pegado: ${parts.join(', ')}`;
     },
     deleted: (count) => (count === 1 ? 'Fila eliminada' : `${count} filas eliminadas`),
+    cell: ES_CELL_MESSAGES,
 };
 
 const defaultErrorMessage = (error: unknown): string =>
@@ -200,7 +215,7 @@ export function createGridStore<A extends ApiRowBase, F extends string>(config: 
             }
         };
 
-        const onRealtime = (scopeId: number) => (event: GridRealtimeEvent<A>) => {
+        const onRealtime = (scopeId: Id) => (event: GridRealtimeEvent<A>) => {
             switch (event.type) {
                 case 'status':
                     set({ connection: event.status });
@@ -378,7 +393,7 @@ export function createGridStore<A extends ApiRowBase, F extends string>(config: 
             paste: async (target, block) => {
                 const { rows, options, scopeId } = get();
                 if (scopeId === null) return;
-                const plan = planPaste(target, block, rows, options, config.columns);
+                const plan = planPaste(target, block, rows, options, config.columns, messages.cell);
                 for (const [key, errors] of Object.entries(plan.localErrors)) {
                     if (key.startsWith('new:')) {
                         const draftKey = `draft:${++draftSeq}`;
@@ -469,13 +484,13 @@ export function createGridStore<A extends ApiRowBase, F extends string>(config: 
 
 export type GridStore<A extends ApiRowBase, F extends string> = ReturnType<typeof createGridStore<A, F>>;
 
-export const nameForUser = (members: PresenceMember[], userId: number): string | undefined =>
+export const nameForUser = (members: PresenceMember[], userId: Id): string | undefined =>
     members.find((m) => m.userId === userId)?.name;
 
 /** Active options of a list payload (`{ data: [...] }` or a bare array), as `{ id, name }`. */
-export const optionList = (payload: unknown): { id: number; name: string }[] => {
+export const optionList = (payload: unknown): Option[] => {
     const raw = (payload as { data?: unknown })?.data ?? payload;
     return (Array.isArray(raw) ? raw : [])
         .filter((o: { active?: boolean }) => o.active !== false)
-        .map((o: { id: number; name: string }) => ({ id: o.id, name: o.name }));
+        .map((o: Option) => ({ id: o.id, name: o.name }));
 };

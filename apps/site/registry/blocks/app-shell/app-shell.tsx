@@ -67,7 +67,8 @@ const SURFACE: Record<ShellId, string> = {
 }
 // The header of each shell. Only docked draws a border under it. --shell-header(-foreground)
 // color the topnav band; --base-fg is declared by the frame so the fallback does not point
-// at the variable it redefines.
+// at the variable it redefines. Popups ([popover]) render in place inside the band, so they
+// get the page's --foreground and --muted-foreground back (--base-fg, --base-muted-fg).
 const HEADER: Record<ShellId, string> = {
   docked: 'border-b border-border bg-background/95 backdrop-blur-sm sticky top-0 z-40 px-4',
   floating: 'rounded-2xl bg-muted shadow-lg sticky top-0 z-40 px-5',
@@ -76,7 +77,7 @@ const HEADER: Record<ShellId, string> = {
   rail: 'bg-background/95 backdrop-blur-sm sticky top-0 z-40 px-4',
   dock: 'bg-transparent sticky top-0 z-40 px-6 md:px-10',
   topnav:
-    'bg-[var(--shell-header,var(--muted))] text-foreground [--foreground:var(--shell-header-foreground,var(--base-fg))] [--muted-foreground:color-mix(in_srgb,var(--foreground)_72%,transparent)] sticky top-0 z-40 px-6 md:px-10',
+    'bg-[var(--shell-header,var(--muted))] text-foreground [--foreground:var(--shell-header-foreground,var(--base-fg))] [--muted-foreground:color-mix(in_srgb,var(--foreground)_72%,transparent)] [&_[popover]]:[--foreground:var(--base-fg)] [&_[popover]]:[--muted-foreground:var(--base-muted-fg)] sticky top-0 z-40 px-6 md:px-10',
 }
 // These shells show the brand in the sidebar (or rail), not in the header, from md up.
 const BRAND_IN_SIDEBAR: ShellId[] = ['bare', 'floating', 'rail']
@@ -322,7 +323,7 @@ export function AppShell({
     )
   } else {
     frame = (
-      <div className={`flex h-dvh flex-col${shell === 'topnav' ? ' [--base-fg:var(--foreground)]' : ''}`}>
+      <div className={`flex h-dvh flex-col${shell === 'topnav' ? ' [--base-fg:var(--foreground)] [--base-muted-fg:var(--muted-foreground)]' : ''}`}>
         {header}
         <div className="flex flex-1 overflow-hidden">
           {sidebar}

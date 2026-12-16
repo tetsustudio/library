@@ -1,7 +1,8 @@
 'use client';
+import type { Id } from '../model/gridModel.js';
 
 export interface PresenceAvatarUser {
-    userId: number;
+    userId: Id;
     name: string;
     color: string;
     editing?: boolean;

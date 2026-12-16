@@ -1,5 +1,5 @@
 import { useContext, useMemo, useRef, useState } from 'react';
-import type { GridColumnDef } from '../../model/gridModel.js';
+import { compareIds, type GridColumnDef, type Id } from '../../model/gridModel.js';
 import { useEditorFocus, useScrollActiveIntoView } from '../hooks/useEditorFocus.js';
 import { GridEditorContext } from './GridEditorContext.js';
 import { NO_OPTIONS, filterOptions } from './SelectEditor.js';
@@ -17,9 +17,9 @@ export const makeMultiSelectEditor = (col: GridColumnDef) => {
     function MultiSelectEditor({ value, initialValue, onChange }: EditorProps) {
         const { options, labels } = useContext(GridEditorContext);
         const list = options[col.optionsKey ?? ''] ?? NO_OPTIONS;
-        const [selected, setSelected] = useState<number[]>(() => {
+        const [selected, setSelected] = useState<Id[]>(() => {
             const base = (value as SeenCell).__seen?.base;
-            return Array.isArray(base) ? (base as number[]) : [];
+            return Array.isArray(base) ? (base as Id[]) : [];
         });
         const [query, setQuery] = useState(initialValue ?? '');
         const [active, setActive] = useState(0);
@@ -28,9 +28,9 @@ export const makeMultiSelectEditor = (col: GridColumnDef) => {
         const listRef = useRef<HTMLUListElement>(null);
         useScrollActiveIntoView(listRef, active);
 
-        const toggle = (id: number) => {
+        const toggle = (id: Id) => {
             const next = selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];
-            const ids = [...next].sort((a, b) => a - b);
+            const ids = [...next].sort(compareIds);
             setSelected(ids);
             const names = list.filter((o) => ids.includes(o.id)).map((o) => o.name);
             onChange(withText(value, names.join(', '), ids));

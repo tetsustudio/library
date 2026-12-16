@@ -2,7 +2,7 @@
 // (transport, realtime, notify), never through an app's api client or env.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGridStore, GridConflictError } from '../dist/store/index.js';
+import { createGridStore, GridConflictError, ES_GRID_MESSAGES } from '../dist/store/index.js';
 
 const columns = [
   { field: 'name', title: 'Nombre *', width: 200, kind: 'text', required: true },
@@ -54,6 +54,8 @@ function setup(transportOverrides = {}, extra = {}) {
     sortRows: (a, b) => a.id - b.id,
     transport,
     notify,
+    // Existing expectations are the Spanish set; English defaults have their own test.
+    messages: ES_GRID_MESSAGES,
     ...extra,
   });
   return { store, notify, transport };
@@ -264,4 +266,36 @@ test('reset: unsubscribes and clears state', async () => {
   assert.equal(rt.unsubscribed, 1);
   assert.deepEqual(store.getState().rows, []);
   assert.equal(store.getState().scopeId, null);
+});
+
+test('default store messages are English', async () => {
+  const deleted = [];
+  const { store, notify } = setup({ delete: async (ids) => { deleted.push(ids); } }, { messages: undefined });
+  await store.getState().load(1);
+  await store.getState().deleteRows(['1', '2']);
+  assert.deepEqual(notify.calls.success, ['2 rows deleted']);
+});
+
+test('string ids: scope, patch, delete and remote removals take uuids', async () => {
+  const uuidRows = () => [{ id: 'u-1', version: 1, name: 'Uno', qty: 1 }, { id: 'u-2', version: 1, name: 'Dos', qty: 2 }];
+  const scopes = [];
+  const sent = [];
+  const deleted = [];
+  const rt = fakeRealtime();
+  const { store } = setup({
+    fetchAll: async (scopeId) => { scopes.push(scopeId); return { rows: uuidRows(), options: {} }; },
+    patch: async (req) => { sent.push(req); return { ...uuidRows()[0], name: req.value, version: 2 }; },
+    delete: async (ids) => { deleted.push(ids); },
+  }, { realtime: rt.adapter, sortRows: (a, b) => String(a.id).localeCompare(String(b.id)) });
+  await store.getState().load('tenant-a');
+  store.getState().connect('tenant-a');
+  assert.deepEqual(scopes, ['tenant-a']);
+  assert.deepEqual(rt.scopes, ['tenant-a']);
+  await store.getState().editCell('u-1', 'name', 'Uno bis', { version: 1, base: 'Uno' });
+  assert.equal(sent[0].id, 'u-1');
+  assert.equal(store.getState().rows[0].values.name, 'Uno bis');
+  rt.emit({ type: 'removed', ids: ['u-2'] });
+  assert.deepEqual(store.getState().rows.map((r) => r.id), ['u-1']);
+  await store.getState().deleteRows(['u-1']);
+  assert.deepEqual(deleted, [['u-1']]);
 });

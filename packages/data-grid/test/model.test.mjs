@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cellText, isBlockClipboard, isoToDisplay, missingRequired, parseCellInput, parseClipboardBlock,
-  parseDateInput, planPaste, plainTitle, shiftIsoDate,
+  parseDateInput, planPaste, plainTitle, shiftIsoDate, ES_CELL_MESSAGES,
 } from '../dist/model/gridModel.js';
 
 const options = { providers: [{ id: 1, name: 'Molino' }, { id: 2, name: 'Granja' }, { id: 3, name: 'Granja' }] };
@@ -33,8 +33,8 @@ test('dates: display dd/mm/yyyy and shift by days', () => {
 test('parseCellInput: date values and per-cell errors', () => {
   assert.deepEqual(parseCellInput(col({ kind: 'date' }), '15/03/2026', options), { value: '2026-03-15' });
   assert.deepEqual(parseCellInput(col({ kind: 'date' }), '', options), { value: null });
-  assert.deepEqual(parseCellInput(col({ kind: 'date', required: true }), '', options), { error: 'La fecha es obligatoria' });
-  assert.deepEqual(parseCellInput(col({ kind: 'date' }), '99/99/2026', options), { error: 'Fecha inválida (usá dd/mm/aaaa)' });
+  assert.deepEqual(parseCellInput(col({ kind: 'date', required: true }), '', options, ES_CELL_MESSAGES), { error: 'La fecha es obligatoria' });
+  assert.deepEqual(parseCellInput(col({ kind: 'date' }), '99/99/2026', options, ES_CELL_MESSAGES), { error: 'Fecha inválida (usá dd/mm/aaaa)' });
   assert.equal(cellText(col({ kind: 'date' }), '2026-03-15', options), '15/03/2026');
 });
 
@@ -43,8 +43,8 @@ test('select: shows the name, parses the name back to the id', () => {
   assert.equal(cellText(c, 1, options), 'Molino');
   assert.deepEqual(parseCellInput(c, ' molino ', options), { value: 1 });
   assert.deepEqual(parseCellInput(c, '', options), { value: null });
-  assert.deepEqual(parseCellInput(c, 'Pepe', options), { error: 'No existe: Pepe' });
-  assert.deepEqual(parseCellInput(c, 'Granja', options), { error: 'Hay más de una opción llamada "Granja": elegila con el selector' });
+  assert.deepEqual(parseCellInput(c, 'Pepe', options, ES_CELL_MESSAGES), { error: 'No existe: Pepe' });
+  assert.deepEqual(parseCellInput(c, 'Granja', options, ES_CELL_MESSAGES), { error: 'Hay más de una opción llamada "Granja": elegila con el selector' });
 });
 
 test('multi: names to sorted unique ids', () => {
@@ -57,8 +57,8 @@ test('numbers: decimals accept comma and thousands dots; integers otherwise', ()
   const amount = col({ kind: 'number', decimals: true });
   assert.deepEqual(parseCellInput(amount, '1.234,56', options), { value: 1234.56 });
   assert.deepEqual(parseCellInput(amount, '10.5', options), { value: 10.5 });
-  assert.deepEqual(parseCellInput(amount, 'abc', options), { error: 'Tiene que ser un número' });
-  assert.deepEqual(parseCellInput(col({ kind: 'number' }), '3.5', options), { error: 'Tiene que ser un número entero' });
+  assert.deepEqual(parseCellInput(amount, 'abc', options, ES_CELL_MESSAGES), { error: 'Tiene que ser un número' });
+  assert.deepEqual(parseCellInput(col({ kind: 'number' }), '3.5', options, ES_CELL_MESSAGES), { error: 'Tiene que ser un número entero' });
 });
 
 test('clipboard: rows and cells, Excel trailing break dropped', () => {
@@ -73,7 +73,7 @@ test('clipboard: rows and cells, Excel trailing break dropped', () => {
 test('planPaste: updates existing rows, creates past the end, skips read-only columns', () => {
   const columns = [col({ field: 'name' }), col({ field: 'ctx', readOnly: true }), col({ field: 'qty', kind: 'number' })];
   const rows = [{ key: '1', id: 1, version: 2, values: { name: 'A', qty: 1 } }];
-  const plan = planPaste({ col: 0, row: 0 }, [['B', 'x', '2'], ['C', 'y', 'nope']], rows, {}, columns);
+  const plan = planPaste({ col: 0, row: 0 }, [['B', 'x', '2'], ['C', 'y', 'nope']], rows, {}, columns, ES_CELL_MESSAGES);
   assert.deepEqual(plan.rows, [{ key: '1', batch: { id: 1, version: 2, values: { name: 'B', qty: 2 }, base: { name: 'A', qty: 1 } } }]);
   assert.deepEqual(plan.localErrors, { 'new:1': { qty: 'Tiene que ser un número entero' } });
   assert.deepEqual(plan.newRowValues, { 'new:1': { name: 'C' } });
@@ -83,4 +83,33 @@ test('missingRequired and plainTitle', () => {
   const columns = [col({ field: 'a', required: true }), col({ field: 'b' })];
   assert.deepEqual(missingRequired(columns, { b: 1 }), ['a']);
   assert.equal(plainTitle({ title: 'Nombre *' }), 'Nombre');
+});
+
+test('default messages are English; the Spanish set is opt-in', () => {
+  const c = col({ kind: 'select', optionsKey: 'providers' });
+  assert.deepEqual(parseCellInput(c, 'Pepe', options), { error: 'Not found: Pepe' });
+  assert.deepEqual(parseCellInput(c, 'Granja', options), { error: 'More than one option is called "Granja": pick it from the list' });
+  assert.deepEqual(parseCellInput(col({ kind: 'date' }), '99/99/2026', options), { error: 'Invalid date (use dd/mm/yyyy)' });
+  assert.deepEqual(parseCellInput(col({ kind: 'number' }), '3.5', options), { error: 'Must be a whole number' });
+  assert.deepEqual(parseCellInput(col({ kind: 'number', decimals: true }), 'abc', options), { error: 'Must be a number' });
+  assert.deepEqual(parseCellInput(col({ kind: 'text', required: true }), ' ', options), { error: 'Required' });
+  assert.deepEqual(parseCellInput(col({ kind: 'text', required: true }), ' ', options, ES_CELL_MESSAGES), { error: 'Campo obligatorio' });
+  assert.deepEqual(parseCellInput(col({ kind: 'enum', values: ['A', 'B'] }), 'C', options), { error: 'Use A or B' });
+});
+
+test('string ids (uuid) work for select and multi options', () => {
+  const units = { units: [{ id: 'b-2', name: 'Centro' }, { id: 'a-1', name: 'Norte' }] };
+  const one = col({ kind: 'select', optionsKey: 'units' });
+  assert.equal(cellText(one, 'a-1', units), 'Norte');
+  assert.deepEqual(parseCellInput(one, 'centro', units), { value: 'b-2' });
+  const many = col({ kind: 'multi', optionsKey: 'units' });
+  assert.deepEqual(parseCellInput(many, 'Centro, Norte, centro', units), { value: ['a-1', 'b-2'] });
+  assert.equal(cellText(many, ['b-2', 'zz'], units), 'Centro, #zz');
+  const plan = planPaste({ col: 0, row: 0 }, [['Norte']], [{ key: 'u-1', id: 'u-1', version: 1, values: { f: null } }], units, [one]);
+  assert.deepEqual(plan.rows, [{ key: 'u-1', batch: { id: 'u-1', version: 1, values: { f: 'a-1' }, base: { f: null } } }]);
+});
+
+test('compareIds: numbers by value, numeric text by value, then text', () => {
+  const tags = { tags: [{ id: '9', name: 'a' }, { id: '10', name: 'b' }] };
+  assert.deepEqual(parseCellInput(col({ kind: 'multi', optionsKey: 'tags' }), 'a, b', tags), { value: ['9', '10'] });
 });

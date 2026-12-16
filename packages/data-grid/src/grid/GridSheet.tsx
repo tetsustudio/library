@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { CompactSelection, type GridSelection } from '@glideapps/glide-data-grid';
+import type { Id } from '../model/gridModel.js';
 import type { ApiRowBase } from '../store/types.js';
 import type { GridStore } from '../store/createGridStore.js';
 import { DataGrid, type DataGridProps } from './DataGrid.js';
@@ -11,7 +12,7 @@ const EMPTY_SELECTION: GridSelection = { columns: CompactSelection.empty(), rows
 export type GridSheetProps<A extends ApiRowBase, F extends string> = {
     store: GridStore<A, F>;
     /** The scope the store loads and joins (a company, a store...). */
-    scopeId: number;
+    scopeId: Id;
 } & Pick<DataGridProps<F>, 'columns' | 'isRowReadOnly' | 'readOnly' | 'newRowHint' | 'toolbar' | 'onKeyDown' | 'theme' | 'labels' | 'className'> & {
     /** False = no Ctrl+Delete (default true when the transport can delete). */
     allowDelete?: boolean;

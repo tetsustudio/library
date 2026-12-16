@@ -4,7 +4,60 @@
  * Each sheet (providers, journal entries...) is a list of `GridColumnDef`.
  */
 
-export interface Option { id: number; name: string }
+/** A row or option id: numeric (serial) or text (uuid). */
+export type Id = string | number;
+
+/** Orders ids: numbers (and numeric text) by value first, then other text by code point. */
+export const compareIds = (a: Id, b: Id): number => {
+    const x = typeof a === 'number' ? a : /^-?\d+(\.\d+)?$/.test(a) ? Number(a) : null;
+    const y = typeof b === 'number' ? b : /^-?\d+(\.\d+)?$/.test(b) ? Number(b) : null;
+    if (x !== null && y !== null) return x - y;
+    if (x !== null) return -1;
+    if (y !== null) return 1;
+    return a < b ? -1 : a > b ? 1 : 0;
+};
+
+export interface Option { id: Id; name: string }
+
+/** Validation text of a cell. Defaults are English; `ES_CELL_MESSAGES` is the Spanish set. */
+export interface CellMessages {
+    required: string;
+    chooseOne: string;
+    chooseAtLeastOne: string;
+    dateRequired: string;
+    invalidDate: string;
+    notANumber: string;
+    notAnInteger: string;
+    notFound: (names: string) => string;
+    ambiguous: (name: string) => string;
+    useOneOf: (values: string[]) => string;
+}
+
+export const DEFAULT_CELL_MESSAGES: CellMessages = {
+    required: 'Required',
+    chooseOne: 'Choose an option',
+    chooseAtLeastOne: 'Choose at least one option',
+    dateRequired: 'The date is required',
+    invalidDate: 'Invalid date (use dd/mm/yyyy)',
+    notANumber: 'Must be a number',
+    notAnInteger: 'Must be a whole number',
+    notFound: (names) => `Not found: ${names}`,
+    ambiguous: (name) => `More than one option is called "${name}": pick it from the list`,
+    useOneOf: (values) => `Use ${values.join(' or ')}`,
+};
+
+export const ES_CELL_MESSAGES: CellMessages = {
+    required: 'Campo obligatorio',
+    chooseOne: 'Elegí una opción',
+    chooseAtLeastOne: 'Elegí al menos una opción',
+    dateRequired: 'La fecha es obligatoria',
+    invalidDate: 'Fecha inválida (usá dd/mm/aaaa)',
+    notANumber: 'Tiene que ser un número',
+    notAnInteger: 'Tiene que ser un número entero',
+    notFound: (names) => `No existe: ${names}`,
+    ambiguous: (name) => `Hay más de una opción llamada "${name}": elegila con el selector`,
+    useOneOf: (values) => `Usá ${values.join(' o ')}`,
+};
 
 /** Selectable options by key; a column points at its list with `optionsKey`. */
 export type GridOptions = Record<string, Option[]>;
@@ -17,7 +70,7 @@ export interface GridColumnDef<F extends string = string> {
     width: number;
     kind: ColumnKind;
     required?: boolean;
-    /** Message for an empty required text cell (default "Campo obligatorio"). */
+    /** Message for an empty required cell (default: `CellMessages.required` and its kin). */
     requiredMessage?: string;
     /** `select` and `multi`: key of the option list in `GridOptions`. */
     optionsKey?: string;
@@ -34,7 +87,7 @@ export type RowValues<F extends string = string> = Partial<Record<F, unknown>>;
 export interface GridRow<F extends string = string> {
     /** Server id as string, or `draft:<n>` for a row not created yet. */
     key: string;
-    id?: number;
+    id?: Id;
     version?: number;
     values: RowValues<F>;
 }
@@ -105,7 +158,7 @@ export const cellText = (col: GridColumnDef, value: unknown, options: GridOption
     if (value === null || value === undefined) return '';
     if (col.kind === 'multi') {
         const list = optionList(col, options);
-        return (value as number[]).map((id) => list.find((o) => o.id === id)?.name ?? `#${id}`).join(', ');
+        return (value as Id[]).map((id) => list.find((o) => o.id === id)?.name ?? `#${id}`).join(', ');
     }
     if (col.kind === 'select') return optionList(col, options).find((o) => o.id === value)?.name ?? `#${String(value)}`;
     if (col.kind === 'date') return isoToDisplay(String(value));
@@ -123,45 +176,46 @@ const parseDecimal = (text: string): number | null => {
 export const parseCellInput = (
     col: GridColumnDef,
     text: string,
-    options: GridOptions
+    options: GridOptions,
+    messages: CellMessages = DEFAULT_CELL_MESSAGES
 ): { value: unknown } | { error: string } => {
     const trimmed = text.trim();
     if (col.kind === 'multi') {
-        if (trimmed === '') return col.required ? { error: 'Elegí al menos una opción' } : { value: [] };
+        if (trimmed === '') return col.required ? { error: messages.chooseAtLeastOne } : { value: [] };
         const list = optionList(col, options);
         const names = trimmed.split(',').map((n) => n.trim()).filter(Boolean);
         const unknown = names.filter((n) => !list.some((o) => o.name.toLowerCase() === n.toLowerCase()));
-        if (unknown.length) return { error: `No existe: ${unknown.join(', ')}` };
+        if (unknown.length) return { error: messages.notFound(unknown.join(', ')) };
         const picked = names.map((n) => list.find((o) => o.name.toLowerCase() === n.toLowerCase())!.id);
-        return { value: [...new Set(picked)].sort((a, b) => a - b) };
+        return { value: [...new Set(picked)].sort(compareIds) };
     }
     if (col.kind === 'select') {
-        if (trimmed === '') return col.required ? { error: col.requiredMessage ?? 'Elegí una opción' } : { value: null };
+        if (trimmed === '') return col.required ? { error: col.requiredMessage ?? messages.chooseOne } : { value: null };
         const matches = optionList(col, options).filter((o) => o.name.toLowerCase() === trimmed.toLowerCase());
-        if (matches.length === 0) return { error: `No existe: ${trimmed}` };
-        if (matches.length > 1) return { error: `Hay más de una opción llamada "${trimmed}": elegila con el selector` };
+        if (matches.length === 0) return { error: messages.notFound(trimmed) };
+        if (matches.length > 1) return { error: messages.ambiguous(trimmed) };
         return { value: matches[0]!.id };
     }
     if (col.kind === 'date') {
-        if (trimmed === '') return col.required ? { error: col.requiredMessage ?? 'La fecha es obligatoria' } : { value: null };
+        if (trimmed === '') return col.required ? { error: col.requiredMessage ?? messages.dateRequired } : { value: null };
         const iso = parseDateInput(trimmed);
-        return iso ? { value: iso } : { error: 'Fecha inválida (usá dd/mm/aaaa)' };
+        return iso ? { value: iso } : { error: messages.invalidDate };
     }
     if (col.kind === 'number') {
-        if (trimmed === '') return col.required ? { error: col.requiredMessage ?? 'Campo obligatorio' } : { value: null };
+        if (trimmed === '') return col.required ? { error: col.requiredMessage ?? messages.required } : { value: null };
         if (col.decimals) {
             const n = parseDecimal(trimmed);
-            return n === null ? { error: 'Tiene que ser un número' } : { value: n };
+            return n === null ? { error: messages.notANumber } : { value: n };
         }
-        if (!/^\d+$/.test(trimmed)) return { error: 'Tiene que ser un número entero' };
+        if (!/^\d+$/.test(trimmed)) return { error: messages.notAnInteger };
         return { value: Number(trimmed) };
     }
     if (col.kind === 'enum') {
         if (trimmed === '') return { value: null };
         const match = col.values!.find((v) => v.toLowerCase() === trimmed.toLowerCase());
-        return match ? { value: match } : { error: `Usá ${col.values!.join(' o ')}` };
+        return match ? { value: match } : { error: messages.useOneOf(col.values!) };
     }
-    if (trimmed === '') return col.required ? { error: col.requiredMessage ?? 'Campo obligatorio' } : { value: null };
+    if (trimmed === '') return col.required ? { error: col.requiredMessage ?? messages.required } : { value: null };
     return { value: trimmed };
 };
 
@@ -189,7 +243,7 @@ export const isBlockClipboard = (text: string): boolean => {
 };
 
 export interface BatchRow<F extends string = string> {
-    id?: number;
+    id?: Id;
     version?: number;
     values: RowValues<F>;
     base?: RowValues<F>;
@@ -213,7 +267,8 @@ export const planPaste = <F extends string>(
     block: readonly (readonly string[])[],
     rows: GridRow<F>[],
     options: GridOptions,
-    columns: GridColumnDef<F>[]
+    columns: GridColumnDef<F>[],
+    messages: CellMessages = DEFAULT_CELL_MESSAGES
 ): PastePlan<F> => {
     const plan: PastePlan<F> = { rows: [], localErrors: {}, newRowValues: {} };
     block.forEach((cells, i) => {
@@ -226,7 +281,7 @@ export const planPaste = <F extends string>(
         cells.forEach((text, j) => {
             const col = columns[target.col + j];
             if (!col || col.readOnly) return;
-            const parsed = parseCellInput(col, text ?? '', options);
+            const parsed = parseCellInput(col, text ?? '', options, messages);
             if ('error' in parsed) {
                 (plan.localErrors[key] ??= {})[col.field] = parsed.error;
                 return;

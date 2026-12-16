@@ -97,7 +97,7 @@ interface GridTransport<A, F> {
   fetchAll(scopeId): Promise<{ rows: A[]; options: GridOptions; notice?: string | null }>;
   patch({ id, field, value, version, base }): Promise<A | void>; // throw GridConflictError(current) on a stale version
   batch(scopeId, rows: BatchRow<F>[]): Promise<{ results: BatchResult<A>[]; created?; updated?; failed? }>;
-  delete?(ids: number[]): Promise<unknown>; // absent = rows cannot be deleted
+  delete?(ids: Id[]): Promise<unknown>; // absent = rows cannot be deleted
 }
 
 interface GridRealtime<A> {
@@ -115,6 +115,8 @@ interface GridNotify { success(msg): void; error(msg): void; warning?(msg): void
 
 - Rows (`A`) need `id` and `version`; every save sends the version and the cell
   value the user saw (`base`), so the server can detect conflicts.
+- Ids are `Id` (`string | number`): serial keys and uuids both work, for rows,
+  options, the scope and presence users.
 - Every edit is optimistic: it shows at once, rolls back on error, and the error
   shows on the cell and through `notify.error`.
 - Emit `status: 'open'` on every (re)connect: after the first one the store
@@ -125,13 +127,24 @@ interface GridNotify { success(msg): void; error(msg): void; warning?(msg): void
 
 ## Switching views
 
-`DataView` is controlled (`view`, `onViewChange`) and only mounts the active
-view. Keep the mode wherever you like; for a URL param:
+`DataView` always offers both views unless you lock it. `views` says which ones
+this table allows, in switch order:
+
+```tsx
+<DataView views={['table', 'sheet']} ... />  // default: both, with the switch
+<DataView views={['table']} ... />           // table only, no switch
+<DataView views={['sheet']} ... />           // sheet only, no switch
+```
+
+A `view` outside `views` is never shown; the first allowed one is used. An empty `views` means both. Only
+the active view mounts. Pass `view` and `onViewChange` to control it and keep
+the mode wherever you like; omit them and the component keeps its own state.
+For a URL param:
 
 ```tsx
 const params = useSearchParams();               // next/navigation, react-router...
-const view = params.get('vista') === 'planilla' ? 'sheet' : 'table';
-const onViewChange = (v) => router.replace(v === 'sheet' ? '?vista=planilla' : '?');
+const view = params.get('view') === 'sheet' ? 'sheet' : 'table';
+const onViewChange = (v) => router.replace(v === 'sheet' ? '?view=sheet' : '?');
 ```
 
 ## Theming
@@ -156,10 +169,16 @@ missing; to place it yourself (e.g. in a Next.js root layout) render
 
 ## Text and keyboard
 
-UI texts default to Spanish (es-AR), as in the app this comes from; pass
-`labels` to `DataGrid`/`GridSheet`/`DataTable`/`DataView` and `messages` to the
-store to change them. The pure model (`parseCellInput`, `parseDateInput`,
-`planPaste`…) keeps its Spanish validation messages and dd/mm/yyyy dates.
+UI texts default to English. Pass `labels` to `DataGrid`/`GridSheet`/`DataTable`/`DataView`
+and `messages` to the store to change them. Spanish (es-AR) ships ready:
+
+```ts
+import { ES_GRID_LABELS, ES_GRID_MESSAGES, ES_TABLE_LABELS, ES_VIEW_LABELS } from '@tetsustudio/data-grid';
+```
+
+Cell validation text is `CellMessages` (`GridLabels.cell` in the sheet, `GridMessages.cell`
+in the store, the last argument of `parseCellInput` and `planPaste`; `ES_CELL_MESSAGES` in
+Spanish). Dates are typed and shown as dd/mm/yyyy in every language.
 
 Sheet keys: type to edit, F2/Enter/Space open the editor, Tab/Enter confirm and
 move, Esc cancels, Ctrl+C/Ctrl+V copy and paste blocks from Excel/Sheets,

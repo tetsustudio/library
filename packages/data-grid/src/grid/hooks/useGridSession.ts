@@ -1,13 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
 import type { GridSelection } from '@glideapps/glide-data-grid';
-import type { GridColumnDef, GridRow } from '../../model/gridModel.js';
+import type { GridColumnDef, GridRow, Id } from '../../model/gridModel.js';
 import type { PresenceCursor } from '../../store/types.js';
 
 /** The slice of a grid store the session needs (any store made by `createGridStore`). */
 interface SessionStore {
-    load: (scopeId: number) => Promise<void>;
-    connect: (scopeId: number) => void;
+    load: (scopeId: Id) => Promise<void>;
+    connect: (scopeId: Id) => void;
     reset: () => void;
     sendCursor: (cursor: PresenceCursor | null) => void;
 }
@@ -22,7 +22,7 @@ const isEditingElement = (el: EventTarget | null) =>
  */
 export function useGridSession(
     store: SessionStore,
-    scopeId: number,
+    scopeId: Id,
     selection: GridSelection,
     rows: GridRow[],
     columns: GridColumnDef[]
