@@ -101,3 +101,12 @@ test('app-shell sources stay decoupled from the app and build classes literally'
     assert.ok(!/\[var\(--[^\]]*\$\{/.test(src), `${f}: interpolated arbitrary class`)
   }
 })
+
+test('app-shell: popups opened from the topnav header keep the page colors', () => {
+  const shell = readFileSync('registry/blocks/app-shell/app-shell.tsx', 'utf8')
+  const topnav = shell.match(/topnav:\s*\n?\s*'([^']+)'/g).at(-1)
+  // The band redefines --foreground; popups ([popover], top layer, rendered in place) get the page's back.
+  assert.match(topnav, /\[&_\[popover\]\]:\[--foreground:var\(--base-fg\)\]/)
+  assert.match(topnav, /\[&_\[popover\]\]:\[--muted-foreground:var\(--base-muted-fg\)\]/)
+  assert.match(shell, /\[--base-fg:var\(--foreground\)\] \[--base-muted-fg:var\(--muted-foreground\)\]/)
+})
