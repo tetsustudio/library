@@ -8,3 +8,4 @@ Lock a table to its views, text ids and English defaults.
 - Row, option, scope and presence user ids are `Id` (`string | number`), so uuid keys work. Multi-select values sort with `compareIds`.
 - **Breaking:** default text is English. The Spanish text the package shipped before is exported as `ES_TABLE_LABELS`, `ES_GRID_LABELS`, `ES_VIEW_LABELS`, `ES_GRID_MESSAGES` and `ES_CELL_MESSAGES`.
 - Cell validation text is configurable: `parseCellInput` and `planPaste` take a `CellMessages` (`GridLabels.cell` in the sheet and `GridMessages.cell` in the store).
+- **Breaking (types):** transport and realtime callbacks (`fetchAll`, `batch`, `delete`, `subscribe`) now receive `Id`; annotate their parameters as `Id` or narrow inside.

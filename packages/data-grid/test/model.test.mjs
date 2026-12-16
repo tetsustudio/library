@@ -108,3 +108,8 @@ test('string ids (uuid) work for select and multi options', () => {
   const plan = planPaste({ col: 0, row: 0 }, [['Norte']], [{ key: 'u-1', id: 'u-1', version: 1, values: { f: null } }], units, [one]);
   assert.deepEqual(plan.rows, [{ key: 'u-1', batch: { id: 'u-1', version: 1, values: { f: 'a-1' }, base: { f: null } } }]);
 });
+
+test('compareIds: numbers by value, numeric text by value, then text', () => {
+  const tags = { tags: [{ id: '9', name: 'a' }, { id: '10', name: 'b' }] };
+  assert.deepEqual(parseCellInput(col({ kind: 'multi', optionsKey: 'tags' }), 'a, b', tags), { value: ['9', '10'] });
+});

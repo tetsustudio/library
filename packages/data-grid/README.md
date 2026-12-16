@@ -136,7 +136,7 @@ this table allows, in switch order:
 <DataView views={['sheet']} ... />           // sheet only, no switch
 ```
 
-A `view` outside `views` is never shown; the first allowed one is used. Only
+A `view` outside `views` is never shown; the first allowed one is used. An empty `views` means both. Only
 the active view mounts. Pass `view` and `onViewChange` to control it and keep
 the mode wherever you like; omit them and the component keeps its own state.
 For a URL param:

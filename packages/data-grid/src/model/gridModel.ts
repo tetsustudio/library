@@ -7,12 +7,15 @@
 /** A row or option id: numeric (serial) or text (uuid). */
 export type Id = string | number;
 
-/** Orders ids: numbers by value, text alphabetically, numbers first. */
-export const compareIds = (a: Id, b: Id): number =>
-    typeof a === 'number' && typeof b === 'number' ? a - b
-        : typeof a === 'number' ? -1
-            : typeof b === 'number' ? 1
-                : a.localeCompare(b);
+/** Orders ids: numbers (and numeric text) by value first, then other text by code point. */
+export const compareIds = (a: Id, b: Id): number => {
+    const x = typeof a === 'number' ? a : /^-?\d+(\.\d+)?$/.test(a) ? Number(a) : null;
+    const y = typeof b === 'number' ? b : /^-?\d+(\.\d+)?$/.test(b) ? Number(b) : null;
+    if (x !== null && y !== null) return x - y;
+    if (x !== null) return -1;
+    if (y !== null) return 1;
+    return a < b ? -1 : a > b ? 1 : 0;
+};
 
 export interface Option { id: Id; name: string }
 
