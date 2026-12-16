@@ -30,6 +30,9 @@ export const optionStyle = (active: boolean): React.CSSProperties => ({
     padding: '5px 8px', cursor: 'pointer', whiteSpace: 'nowrap',
     background: active ? 'var(--gdg-accent-light)' : 'transparent',
 });
+export const ERROR_STYLE: React.CSSProperties = {
+    padding: '4px 8px', fontSize: 12, color: 'var(--tds-destructive, #dc2626)', borderTop: '1px solid var(--gdg-border-color)',
+};
 export const HINT_STYLE: React.CSSProperties = {
     padding: '4px 8px', fontSize: 11, color: 'var(--gdg-text-light)', borderTop: '1px solid var(--gdg-border-color)',
 };
