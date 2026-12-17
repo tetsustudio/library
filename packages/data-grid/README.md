@@ -147,6 +147,20 @@ const view = params.get('view') === 'sheet' ? 'sheet' : 'table';
 const onViewChange = (v) => router.replace(v === 'sheet' ? '?view=sheet' : '?');
 ```
 
+## Narrow screens
+
+Below 640px of its own width (a container query, so a table in a side panel stacks too)
+`DataTable` stacks each row as label/value lines instead of scrolling sideways. The label
+is the column's `header` when it is a string, or its `label`:
+
+```tsx
+columns={[{ header: <SortHeader>Name</SortHeader>, label: 'Name', accessor: 'name' }]}
+```
+
+A column without a text name shows its value alone (icons, actions). `stack={false}` keeps
+the sideways scroll. The table needs a definite width from its parent (a block, or a flex
+item with `min-width: 0`), as any `inline-size` container does.
+
 ## Theming
 
 Colors and fonts come from the token variables in scope of the grid:

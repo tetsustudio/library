@@ -1,5 +1,11 @@
 # @tetsustudio/data-grid
 
+## 0.3.0
+
+### Minor Changes
+
+- `DataTable` stacks its rows as label/value lines below 640px of its own width instead of scrolling sideways (`stack`, default on). Columns take an optional plain-text `label` for it. The table keeps its roles when CSS changes its display.
+
 ## 0.2.1
 
 ### Patch Changes
