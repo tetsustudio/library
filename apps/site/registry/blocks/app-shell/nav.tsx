@@ -1,12 +1,24 @@
 'use client'
 
-import { createContext, useContext, useState, type ComponentPropsWithRef, type ReactNode } from 'react'
+import {
+  Fragment,
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithRef,
+  type ReactNode,
+} from 'react'
 import { ChevronDown, MoreHorizontal } from 'lucide-react'
 import type { ShellId } from '@tetsustudio/tokens'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useIsDesktop } from './use-shell'
@@ -256,8 +268,48 @@ export function RailNav({
   )
 }
 
+// One entry of the topnav bar: a direct link, or a labeled group shown as a menu.
+type TopEntry = { kind: 'link'; key: string; item: ShellItem } | { kind: 'group'; key: string; group: ShellGroup }
+
+function topEntries(groups: ShellGroup[], bottom: ShellItem[]): TopEntry[] {
+  const link = (item: ShellItem): TopEntry => ({ kind: 'link', key: item.href, item })
+  return [
+    ...groups.flatMap((group): TopEntry[] =>
+      !group.label || group.items.length === 1
+        ? group.items.map(link)
+        : [{ kind: 'group', key: group.id, group }],
+    ),
+    ...bottom.map(link),
+  ]
+}
+
+// How many entries fit in `available` px. When some do not, room is kept for "More".
+function fitCount(widths: number[], gap: number, moreWidth: number, available: number): number {
+  const total = (n: number) => widths.slice(0, n).reduce((sum, w) => sum + w, 0) + gap * Math.max(n - 1, 0)
+  if (total(widths.length) <= available) return widths.length
+  let n = widths.length - 1
+  while (n > 0 && total(n) + gap + moreWidth > available) n--
+  return n
+}
+
+// A menu entry of the topnav: the item's icon, and a brand dot on the current page.
+function TopMenuItem({ item, active }: { item: ShellItem; active: boolean }) {
+  const Icon = item.icon
+  return (
+    <DropdownMenuItem
+      render={<AppLink href={item.href} aria-current={active ? 'page' : undefined} />}
+      className={`cursor-pointer gap-2 ${active ? 'font-medium text-foreground' : ''}`}
+    >
+      {Icon && <Icon aria-hidden className={`size-4 shrink-0 ${active ? 'text-brand' : 'text-muted-foreground'}`} />}
+      <span className="flex-1 truncate">{item.label}</span>
+      {active && <span aria-hidden data-slot="active-marker" className="size-1.5 shrink-0 rounded-full bg-brand" />}
+    </DropdownMenuItem>
+  )
+}
+
 // Navigation of the topnav shell, inside the header from md up: each labeled group is a
-// menu, a group with a single entry (and the unlabeled ones) a direct link.
+// menu, a group with a single entry (and the unlabeled ones) a direct link. Entries that
+// do not fit in the header go under "More", measured on a hidden copy of the bar.
 export function TopNav({
   groups,
   bottom,
@@ -268,62 +320,146 @@ export function TopNav({
   pathname: string
 }) {
   const { labels } = useContext(NavCtx)
+  const entries = topEntries(groups, bottom)
+  const navRef = useRef<HTMLElement>(null)
+  const measureRef = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(entries.length)
+  const signature = entries.map((entry) => entry.key).join('|')
+
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    const measure = measureRef.current
+    if (!nav || !measure) return
+    const update = () => {
+      const widths = [...measure.querySelectorAll<HTMLElement>('[data-entry]')].map((el) => el.offsetWidth)
+      const more = measure.querySelector<HTMLElement>('[data-more]')?.offsetWidth ?? 0
+      const gap = parseFloat(getComputedStyle(measure).columnGap) || 0
+      // Before the first layout (or hidden below md) there is nothing to measure.
+      if (nav.clientWidth === 0) return setVisible(widths.length)
+      setVisible(fitCount(widths, gap, more, nav.clientWidth))
+    }
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(update)
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [signature])
+
+  const isActive = (entry: TopEntry) =>
+    entry.kind === 'link'
+      ? isWithin(pathname, entry.item.href)
+      : entry.group.items.some((item) => isWithin(pathname, item.href))
   const itemClass = (active: boolean) =>
     `flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
       active
         ? activeClass('background')
         : 'text-muted-foreground hover:bg-[color-mix(in_srgb,currentColor_14%,transparent)] hover:text-foreground'
     }`
-  const link = (item: ShellItem) => (
-    <AppLink
-      key={item.href}
-      href={item.href}
-      aria-current={pathname === item.href ? 'page' : undefined}
-      className={itemClass(pathname === item.href)}
-    >
-      {item.label}
-    </AppLink>
-  )
+  // The bar only marks the exact page on a direct link; its menus mark the page they hold.
+  const current = (href: string) => pathname === href
+
+  const render = (entry: TopEntry, measuring = false) => {
+    if (entry.kind === 'link') {
+      const active = current(entry.item.href)
+      return measuring ? (
+        <span key={entry.key} data-entry className={itemClass(active)}>
+          {entry.item.label}
+        </span>
+      ) : (
+        <AppLink
+          key={entry.key}
+          href={entry.item.href}
+          aria-current={active ? 'page' : undefined}
+          className={itemClass(active)}
+        >
+          {entry.item.label}
+        </AppLink>
+      )
+    }
+    const active = isActive(entry)
+    const label = (
+      <>
+        {entry.group.label}
+        <ChevronDown aria-hidden className="size-3.5" />
+      </>
+    )
+    if (measuring)
+      return (
+        <span key={entry.key} data-entry className={itemClass(active)}>
+          {label}
+        </span>
+      )
+    return (
+      <DropdownMenu key={entry.key}>
+        <DropdownMenuTrigger
+          render={<button type="button" data-active={active || undefined} className={itemClass(active)} />}
+        >
+          {label}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-56">
+          {entry.group.items.map((item) => (
+            <TopMenuItem key={item.href} item={item} active={current(item.href)} />
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  }
+
+  const shown = entries.slice(0, visible)
+  const overflow = entries.slice(visible)
+  const overflowActive = overflow.some(isActive)
 
   return (
-    <nav aria-label={labels.navigation} className="hidden min-w-0 items-center gap-1 md:flex">
-      {groups.flatMap((group) => {
-        if (!group.label || group.items.length === 1) return group.items.map(link)
-        const active = group.items.some((m) => isWithin(pathname, m.href))
-        return (
-          <DropdownMenu key={group.id}>
-            <DropdownMenuTrigger
-              render={
-                <button
-                  type="button"
-                  data-active={active || undefined}
-                  className={itemClass(active)}
-                />
-              }
-            >
-              {group.label}
-              <ChevronDown aria-hidden className="size-3.5" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56">
-              {group.items.map((item) => (
-                <DropdownMenuItem
-                  key={item.href}
-                  render={
-                    <AppLink
-                      href={item.href}
-                      aria-current={pathname === item.href ? 'page' : undefined}
-                    />
-                  }
-                  className="cursor-pointer"
-                >
-                  {item.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )
-      })}
-      {bottom.map(link)}
+    <nav
+      ref={navRef}
+      data-slot="topnav"
+      aria-label={labels.navigation}
+      className="relative hidden min-w-0 flex-1 items-center gap-1 md:flex"
+    >
+      {shown.map((entry) => render(entry))}
+      {overflow.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <button type="button" data-active={overflowActive || undefined} className={itemClass(overflowActive)} />
+            }
+          >
+            {labels.more}
+            <ChevronDown aria-hidden className="size-3.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            {overflow.map((entry, index) =>
+              entry.kind === 'link' ? (
+                <TopMenuItem key={entry.key} item={entry.item} active={current(entry.item.href)} />
+              ) : (
+                <Fragment key={entry.key}>
+                  {index > 0 && <DropdownMenuSeparator />}
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>{entry.group.label}</DropdownMenuLabel>
+                    {entry.group.items.map((item) => (
+                      <TopMenuItem key={item.href} item={item} active={current(item.href)} />
+                    ))}
+                  </DropdownMenuGroup>
+                </Fragment>
+              ),
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {/* Every entry at its natural width, plus "More", out of sight: the source of the fit. */}
+      <div
+        ref={measureRef}
+        data-slot="topnav-measure"
+        aria-hidden
+        inert
+        className="pointer-events-none invisible absolute left-0 top-0 flex items-center gap-1"
+      >
+        {entries.map((entry) => render(entry, true))}
+        <span data-more className={itemClass(false)}>
+          {labels.more}
+          <ChevronDown aria-hidden className="size-3.5" />
+        </span>
+      </div>
     </nav>
   )
 }

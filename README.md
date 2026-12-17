@@ -31,6 +31,10 @@ A `registry:block` (installs under `components/app-shell/`, plus the `button` an
 `docked`, `floating`, `inset`, `bare`, `rail`, `dock`, `topnav`. It has no
 imports from `next/*` or app code; everything comes in as props.
 
+In `topnav`, group menus show each item's icon and a brand dot on the current page.
+Entries that do not fit in the header move under "More" (`labels.more`), measured on a
+hidden copy of the bar, so the navigation never runs over `headerEnd`.
+
 A group with `collapsible: true` gets a toggle heading in the sidebar. The section that
 holds the current page opens by itself, and the others remember their state in localStorage
 under `sectionsStorageKey` (default `app-shell-sections`).
