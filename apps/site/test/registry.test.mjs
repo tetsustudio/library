@@ -5,10 +5,10 @@ import { test } from 'node:test'
 const BASE = 'https://library.tetsustudio.com/r/'
 const items = readdirSync('public/r').filter((f) => f.endsWith('.json') && f !== 'registry.json')
 
-test('registry ships the 20 basics, field-trigger, the theme and the app-shell block', () => {
+test('registry ships the 21 basics, field-trigger, the theme and the app-shell block', () => {
   const names = items.map((f) => f.replace('.json', '')).sort()
-  assert.equal(names.length, 23)
-  for (const n of ['button', 'dialog', 'select', 'table', 'toast', 'tetsu-theme', 'app-shell']) assert.ok(names.includes(n), n)
+  assert.equal(names.length, 24)
+  for (const n of ['button', 'dialog', 'select', 'table', 'toast', 'tooltip', 'tetsu-theme', 'app-shell']) assert.ok(names.includes(n), n)
   for (const n of ['combobox', 'date-picker', 'labeled-switch', 'skeleton-text', 'field-trigger']) assert.ok(names.includes(n), n)
 })
 
@@ -109,4 +109,13 @@ test('app-shell: popups opened from the topnav header keep the page colors', () 
   assert.match(topnav, /\[&_\[popover\]\]:\[--foreground:var\(--base-fg\)\]/)
   assert.match(topnav, /\[&_\[popover\]\]:\[--muted-foreground:var\(--base-muted-fg\)\]/)
   assert.match(shell, /\[--base-fg:var\(--foreground\)\] \[--base-muted-fg:var\(--muted-foreground\)\]/)
+})
+
+test('tooltip wraps the ui-sdk tooltip and styles its content', () => {
+  const item = JSON.parse(readFileSync('public/r/tooltip.json', 'utf8'))
+  assert.equal(item.type, 'registry:ui')
+  assert.ok(item.dependencies.some((d) => d.startsWith('@ui-sdk/react@')))
+  const code = item.files[0].content
+  for (const part of ['Tooltip', 'TooltipTrigger', 'TooltipContent']) assert.match(code, new RegExp(`export \\{[^}]*\\b${part}\\b`), part)
+  assert.match(code, /from '@ui-sdk\/react\/tooltip'/)
 })
