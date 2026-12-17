@@ -5,6 +5,7 @@ import { ChevronDown, Menu, X } from 'lucide-react'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
 import type { ShellId } from '@tetsustudio/tokens'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   DEFAULT_LABELS,
   DockBar,
@@ -140,28 +141,40 @@ export function AppShell({
       {/* topnav: the left side takes the free width, which is what its navigation measures. */}
       <div className={`flex min-w-0 items-center gap-3${shell === 'topnav' ? ' flex-1' : ''}`}>
         {shell !== 'dock' && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={labels.menu}
-            aria-expanded={mobileOpen}
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="md:hidden"
-          >
-            <Menu aria-hidden />
-          </Button>
+          <Tooltip type="label">
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-expanded={mobileOpen}
+                  onClick={() => setMobileOpen(!mobileOpen)}
+                  className="md:hidden"
+                />
+              }
+            >
+              <Menu aria-hidden />
+            </TooltipTrigger>
+            <TooltipContent side="bottom">{labels.menu}</TooltipContent>
+          </Tooltip>
         )}
         {shell !== 'dock' && shell !== 'topnav' && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={labels.sidebar}
-            aria-expanded={sidebarOpen}
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="hidden md:inline-flex"
-          >
-            <Menu aria-hidden />
-          </Button>
+          <Tooltip type="label">
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-expanded={sidebarOpen}
+                  onClick={() => setSidebarOpen(!sidebarOpen)}
+                  className="hidden md:inline-flex"
+                />
+              }
+            >
+              <Menu aria-hidden />
+            </TooltipTrigger>
+            <TooltipContent side="bottom">{labels.sidebar}</TooltipContent>
+          </Tooltip>
         )}
         {brand && (
           <div
