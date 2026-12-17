@@ -446,19 +446,16 @@ export function TopNav({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {/* Every entry at its natural width, plus "More", out of sight: the source of the fit. */}
-      <div
-        ref={measureRef}
-        data-slot="topnav-measure"
-        aria-hidden
-        inert
-        className="pointer-events-none invisible absolute left-0 top-0 flex items-center gap-1"
-      >
-        {entries.map((entry) => render(entry, true))}
-        <span data-more className={itemClass(false)}>
-          {labels.more}
-          <ChevronDown aria-hidden className="size-3.5" />
-        </span>
+      {/* Every entry at its natural width, plus "More", out of sight: the source of the fit.
+          The clip keeps the hidden row from widening the page: invisible boxes still scroll. */}
+      <div aria-hidden inert className="pointer-events-none invisible absolute inset-0 overflow-hidden">
+        <div ref={measureRef} data-slot="topnav-measure" className="flex w-max items-center gap-1">
+          {entries.map((entry) => render(entry, true))}
+          <span data-more className={itemClass(false)}>
+            {labels.more}
+            <ChevronDown aria-hidden className="size-3.5" />
+          </span>
+        </div>
       </div>
     </nav>
   )
