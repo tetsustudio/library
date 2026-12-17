@@ -1,6 +1,6 @@
 {
   "name": "@tetsustudio/data-grid",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Tetsu data grid: a table view and a collaborative spreadsheet view (Glide Data Grid) with a store driven by transport, realtime and notify adapters.",
   "license": "MIT",
   "type": "module",

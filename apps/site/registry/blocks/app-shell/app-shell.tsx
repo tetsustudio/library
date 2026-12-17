@@ -137,7 +137,8 @@ export function AppShell({
     <header
       className={`${shell === 'topnav' && band ? 'h-20' : 'h-14'} flex shrink-0 items-center justify-between ${HEADER[shell]}`}
     >
-      <div className="flex min-w-0 items-center gap-3">
+      {/* topnav: the left side takes the free width, which is what its navigation measures. */}
+      <div className={`flex min-w-0 items-center gap-3${shell === 'topnav' ? ' flex-1' : ''}`}>
         {shell !== 'dock' && (
           <Button
             variant="ghost"

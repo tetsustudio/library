@@ -10,6 +10,8 @@ import { DEFAULT_TABLE_LABELS, type TableLabels } from './labels.js';
 
 export interface DataTableColumn<T = Record<string, unknown>> {
     header: ReactNode;
+    /** Plain-text name of the column, shown next to each value when rows stack. Defaults to `header` when it is a string. */
+    label?: string;
     accessor: keyof T | ((row: T) => ReactNode);
     className?: string;
     headerClassName?: string;
@@ -55,6 +57,8 @@ export interface DataTableProps<T extends { id: RowId }> {
     /** Extra content at the end of the toolbar (e.g. the view switch). */
     toolbar?: ReactNode;
     labels?: Partial<TableLabels>;
+    /** Below 640px of width the rows stack as label/value cards instead of scrolling sideways. Default true. */
+    stack?: boolean;
     className?: string;
 }
 
@@ -185,6 +189,7 @@ function DataTableInner<T extends { id: RowId }>({
     onRowClick = null,
     toolbar = null,
     labels: labelOverrides,
+    stack = true,
     className,
 }: DataTableProps<T>) {
     const labels = useMemo(() => ({ ...DEFAULT_TABLE_LABELS, ...labelOverrides }), [labelOverrides]);
@@ -236,7 +241,7 @@ function DataTableInner<T extends { id: RowId }>({
     const colSpan = visibleColumns.length + (showActions ? 1 : 0) + (selectionMode === 'multiple' ? 1 : 0);
 
     return (
-        <div className={cx('tds-table', compact && 'tds-table--compact', className)}>
+        <div className={cx('tds-table', stack && 'tds-table--stack', compact && 'tds-table--compact', className)}>
             {(onSearch || onCreate || filterContent || toolbar) && (
                 <div className="tds-table__toolbar">
                     <div className="tds-table__toolbar-row">
@@ -272,11 +277,11 @@ function DataTableInner<T extends { id: RowId }>({
             </div>
 
             <div className="tds-table__scroll">
-                <table className="tds-table__table">
-                    <thead>
-                        <tr>
+                <table className="tds-table__table" role="table">
+                    <thead role="rowgroup">
+                        <tr role="row">
                             {selectionMode === 'multiple' && (
-                                <th className="tds-table__check">
+                                <th role="columnheader" className="tds-table__check">
                                     <input
                                         type="checkbox"
                                         className="tds-checkbox"
@@ -288,21 +293,21 @@ function DataTableInner<T extends { id: RowId }>({
                                 </th>
                             )}
                             {visibleColumns.map((col, i) => (
-                                <th key={i} className={cx(col.className, col.headerClassName)}>{col.header}</th>
+                                <th key={i} role="columnheader" className={cx(col.className, col.headerClassName)}>{col.header}</th>
                             ))}
-                            {showActions && <th className="tds-table__actions" />}
+                            {showActions && <th role="columnheader" className="tds-table__actions" />}
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                         {loading && data.length === 0 ? (
                             Array.from({ length: 8 }, (_, i) => (
-                                <tr key={i} className="tds-table__skeleton" aria-hidden="true">
+                                <tr key={i} role="row" className="tds-table__skeleton" aria-hidden="true">
                                     {Array.from({ length: Math.max(colSpan, 1) }, (_, j) => <td key={j}><span /></td>)}
                                 </tr>
                             ))
                         ) : data.length === 0 ? (
-                            <tr>
-                                <td colSpan={Math.max(colSpan, 1)} className="tds-table__empty">
+                            <tr role="row">
+                                <td role="cell" colSpan={Math.max(colSpan, 1)} className="tds-table__empty">
                                     <strong>{labels.emptyTitle}</strong>
                                     <span>{emptyText ?? labels.empty}</span>
                                 </td>
@@ -313,12 +318,13 @@ function DataTableInner<T extends { id: RowId }>({
                                 return (
                                     <tr
                                         key={row.id ?? rowIndex}
+                                        role="row"
                                         onClick={onRowClick ? () => onRowClick(row) : undefined}
                                         className={cx(selected && 'is-selected', onRowClick && 'is-clickable')}
                                         aria-selected={selectionMode ? selected : undefined}
                                     >
                                         {selectionMode === 'multiple' && (
-                                            <td className="tds-table__check" onClick={(e) => e.stopPropagation()}>
+                                            <td role="cell" className="tds-table__check" onClick={(e) => e.stopPropagation()}>
                                                 {isRowSelectable(row) ? (
                                                     <input type="checkbox" className="tds-checkbox" aria-label={labels.selectRow} checked={selected}
                                                         onChange={(e) => handleSelectRow(row.id, e.target.checked)} />
@@ -326,12 +332,12 @@ function DataTableInner<T extends { id: RowId }>({
                                             </td>
                                         )}
                                         {visibleColumns.map((col, i) => (
-                                            <td key={i} className={cx(col.className, col.cellClassName)}>
+                                            <td key={i} role="cell" data-label={col.label ?? (typeof col.header === 'string' ? col.header : undefined)} className={cx(col.className, col.cellClassName)}>
                                                 {typeof col.accessor === 'function' ? col.accessor(row) : (row[col.accessor] as ReactNode)}
                                             </td>
                                         ))}
                                         {showActions && (
-                                            <td className="tds-table__actions">
+                                            <td role="cell" className="tds-table__actions">
                                                 {onUpdate && isEditable(row) && (
                                                     <button type="button" className="tds-icon-button tds-icon-button--sm" aria-label={labels.edit}
                                                         onClick={(e) => { e.stopPropagation(); onUpdate(row); }}>

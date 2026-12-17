@@ -145,6 +145,29 @@
 .tds-table__table tbody tr.is-selected { background: color-mix(in srgb, var(--tds-brand) 10%, var(--tds-bg)); }
 .tds-table__check { width: 1rem; }
 .tds-table__actions { width: 5.5rem; text-align: right; white-space: nowrap; }
+
+/* Stacked rows (DataTable stack, default on): below 640px of the table's own width each row
+   is a block of label/value lines, so a phone does not scroll sideways. */
+.tds-table--stack { container: tds-table / inline-size; }
+@container tds-table (max-width: 639px) {
+  .tds-table--stack .tds-table__table { min-width: 0; }
+  .tds-table--stack .tds-table__table,
+  .tds-table--stack .tds-table__table thead,
+  .tds-table--stack .tds-table__table tbody,
+  .tds-table--stack .tds-table__table tr,
+  .tds-table--stack .tds-table__table th,
+  .tds-table--stack .tds-table__table td { display: block; }
+  .tds-table--stack .tds-table__table thead th:not(.tds-table__check) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tds-table--stack .tds-table__table thead th.tds-table__check { padding: 0.5rem 1rem; border-bottom: 1px solid var(--tds-border); }
+  .tds-table--stack .tds-table__table tbody tr { padding: 0.5rem 0; border-bottom: 1px solid var(--tds-border); }
+  .tds-table--stack .tds-table__table td,
+  .tds-table--stack .tds-table__table td:first-child { padding: 0.25rem 1rem; border-bottom: 0; }
+  .tds-table--stack .tds-table__table td[data-label] { display: grid; grid-template-columns: minmax(6rem, 40%) minmax(0, 1fr); gap: 0.75rem; align-items: baseline; overflow-wrap: anywhere; }
+  .tds-table--stack .tds-table__table td[data-label]::before { content: attr(data-label); font-size: 0.75rem; font-weight: 500; color: var(--tds-muted); }
+  .tds-table--stack .tds-table__check,
+  .tds-table--stack .tds-table__actions { width: auto; }
+  .tds-table--stack .tds-table__empty { padding: 2rem 1rem; }
+}
 .tds-table__actions .tds-icon-button { margin-left: 0.25rem; }
 .tds-table__empty { padding: 2.5rem 1rem; text-align: center; color: var(--tds-muted); }
 .tds-table__empty strong { display: block; margin-bottom: 0.25rem; color: var(--tds-fg); font-weight: 600; }

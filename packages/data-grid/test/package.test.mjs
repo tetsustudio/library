@@ -130,3 +130,28 @@ test('GridSheet server-renders its frame without touching window', async () => {
   const es = renderToString(h(GridSheet, { store, scopeId: 'tenant-a', columns, labels: ES_GRID_LABELS }));
   assert.match(es, /Todos los cambios guardados/);
 });
+
+// UX/UI review part 3, F15: on a narrow container the rows stack as label/value cards
+// instead of scrolling sideways; the table keeps its roles when CSS changes its display.
+test('DataTable stacks its rows on narrow containers, each cell labeled by its column', () => {
+  const columns = [
+    { header: 'Name', accessor: 'name' },
+    { header: h('span', null, 'Unit'), label: 'Unit', accessor: 'unit' },
+    { header: h('span', null, 'Icon'), accessor: 'icon' },
+  ];
+  const html = renderToStaticMarkup(h(DataTable, { data: [{ id: 1, name: 'Molino', unit: 'kg', icon: 'x' }], columns, onDelete: () => {} }));
+  assert.match(html, /class="tds-table tds-table--stack/);
+  assert.match(html, /<td[^>]*data-label="Name"[^>]*>Molino<\/td>/);
+  assert.match(html, /<td[^>]*data-label="Unit"[^>]*>kg<\/td>/);
+  assert.match(html, /<td(?![^>]*data-label)[^>]*>x<\/td>/);
+  assert.match(html, /<table[^>]*role="table"/);
+  assert.match(html, /<tr[^>]*role="row"/);
+  assert.match(html, /<th[^>]*role="columnheader"/);
+  assert.match(html, /<td[^>]*role="cell"/);
+  const wide = renderToStaticMarkup(h(DataTable, { data: [{ id: 1, name: 'Molino' }], columns: [columns[0]], stack: false }));
+  assert.doesNotMatch(wide, /tds-table--stack/);
+  const css = readFileSync(join(dist, 'styles.css'), 'utf8');
+  assert.match(css, /container(-type)?:[^;]*inline-size/);
+  assert.match(css, /@container[^{]*\(max-width:\s*\d+px\)\s*\{[^@]*\.tds-table--stack/);
+  assert.match(css, /content:\s*attr\(data-label\)/);
+});
