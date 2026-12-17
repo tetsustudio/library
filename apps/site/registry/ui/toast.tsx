@@ -2,6 +2,8 @@
 
 import {
   Toast,
+  ToastAction,
+  ToastClose,
   ToastDescription,
   ToastRegion,
   ToastTitle,
@@ -24,7 +26,8 @@ const icons = {
   loading: <Loader2Icon className="size-4 shrink-0 animate-spin" aria-hidden="true" />,
 } as const
 
-// Pill toasts with inverted colors (ground = text color); errors in red.
+// Pill toasts with inverted colors (ground = text color); errors in red. An action
+// (like Undo) and a cancel button render after the text when the toast has them.
 // Stacking and animation come with the item's CSS (data-slot toast-region).
 function Toaster(props: Omit<ToastRegionProps, 'children'>) {
   return (
@@ -36,6 +39,15 @@ function Toaster(props: Omit<ToastRegionProps, 'children'>) {
             <ToastTitle />
             <ToastDescription className="text-xs opacity-80 empty:hidden" />
           </div>
+          <ToastAction className="ml-2 shrink-0 rounded-full border border-current px-3 py-1 text-xs font-semibold hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current" />
+          {item.cancel && (
+            <ToastClose
+              action={item.cancel.onCancel}
+              className="shrink-0 rounded-full px-2 py-1 text-xs opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+            >
+              {item.cancel.label}
+            </ToastClose>
+          )}
         </Toast>
       )}
     </ToastRegion>
