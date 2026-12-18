@@ -1,6 +1,6 @@
 {
   "name": "@tetsustudio/feedback-widget",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Tetsu feedback widget: <tetsu-feedback>, a framework-free Web Component that sends bug reports and comments, with a masked screenshot and dictation, to the Tetsu feedback service.",
   "license": "MIT",
   "type": "module",

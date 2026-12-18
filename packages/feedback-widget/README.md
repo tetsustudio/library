@@ -60,6 +60,7 @@ A feedback page in form mode, opened from a menu with `?from=<path>`:
 
 ### What the user sees
 
+- The kind (something is wrong / comment) is a pill control over real radio buttons with its own accessible name, and the label and placeholder of the text box follow it. An empty send shows the error under the box (`aria-invalid`, focus moves there) and clears when the person types. A sent report shows a success state; a failure is an alert, says so when the image upload failed, and keeps the text.
 - Form mode shows the fields in the page flow: kind (something is wrong / comment), text, dictation and an image to attach. The image is decoded in the browser, shown with the same preview to cover parts of it, and re-encoded before upload, which drops its metadata (EXIF location, camera). After sending, the form empties and stays.
 - A floating button opens a dialog: kind (something is wrong / comment), text, dictation, screenshot.
 - On screens up to 600px wide the dialog opens as a full-width bottom sheet. It stays above the on-screen keyboard, keeps Cancel and Send pinned at its bottom, respects the safe areas (notch, home indicator) and uses 44px touch targets. The page needs the usual `<meta name="viewport" content="width=device-width, initial-scale=1">`.
@@ -75,10 +76,14 @@ All styles live in the shadow root. Theme with CSS custom properties on the elem
 ```css
 tetsu-feedback {
   --tetsu-feedback-accent: #e11d48;
+  --tetsu-feedback-accent-fg: #ffffff; /* text and icons on the accent: set it when the accent is light */
   --tetsu-feedback-bg: #ffffff;
   --tetsu-feedback-fg: #111827;
   --tetsu-feedback-muted: #6b7280;
   --tetsu-feedback-radius: 12px;
+  --tetsu-feedback-control-radius: 999px; /* buttons and the kind pills */
+  --tetsu-feedback-error: #b91c1c;
+  --tetsu-feedback-success: #15803d;
   --tetsu-feedback-font: system-ui, sans-serif;
   --tetsu-feedback-z: 2147483000;
   --tetsu-feedback-bottom: 16px; /* distance of the button from the bottom edge; the dialog opens above it */
@@ -87,7 +92,7 @@ tetsu-feedback {
 
 Raise `--tetsu-feedback-bottom` to keep the button off something fixed at the bottom of the page, such as a chat composer. On screens up to 600px wide the dialog is a bottom sheet and ignores it.
 
-The parts `button` and `panel` are exposed for `::part()`.
+The parts `button`, `panel`, `kinds`, `textarea`, `attach`, `file-name`, `error`, `send` and `status` are exposed for `::part()`. Borders and the placeholder derive from `--tetsu-feedback-fg` and `--tetsu-feedback-muted`, so both light and dark themes work.
 
 ### Content Security Policy
 
