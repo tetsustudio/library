@@ -3,6 +3,14 @@
 import { useState, type ReactNode } from 'react'
 import { MailIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
+import { Meter, MeterLabel, MeterTrack, MeterIndicator, MeterValue } from '@/components/ui/meter'
+import { NumberField } from '@/components/ui/number-field'
+import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from '@/components/ui/progress'
+import { Radio, RadioGroup } from '@/components/ui/radio-group'
+import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs'
+import { Toggle, ToggleGroup } from '@/components/ui/toggle-group'
 import { Calendar } from '@/components/ui/calendar'
 import {
   Command,
@@ -113,6 +121,91 @@ export function Showcase() {
           <Switch id="demo-switch" checked={notify} onCheckedChange={setNotify} />
           <Label htmlFor="demo-switch">Email me when something changes</Label>
         </div>
+      </Item>
+
+      <Item name="checkbox">
+        <div className="flex flex-col gap-3">
+          <Label className="gap-3">
+            <Checkbox defaultChecked /> Drink water
+          </Label>
+          <Label className="gap-3">
+            <Checkbox /> Read 20 pages
+          </Label>
+          <Label className="gap-3">
+            <Checkbox defaultChecked="indeterminate" /> Stretch (partial)
+          </Label>
+        </div>
+      </Item>
+
+      <Item name="toggle-group">
+        <ToggleGroup aria-label="Days" defaultValue={['mon', 'wed']}>
+          {['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => (
+            <Toggle key={d} value={d} aria-label={d} className="uppercase">
+              {d[0]}
+            </Toggle>
+          ))}
+        </ToggleGroup>
+      </Item>
+
+      <Item name="radio-group">
+        <RadioGroup aria-label="Habit type" defaultValue="check">
+          <Label className="gap-3">
+            <Radio value="check" /> Check off
+          </Label>
+          <Label className="gap-3">
+            <Radio value="count" /> Count
+          </Label>
+        </RadioGroup>
+      </Item>
+
+      <Item name="tabs">
+        <Tabs defaultValue="today" className="w-full max-w-sm">
+          <TabsList aria-label="Range">
+            <TabsTab value="today">Today</TabsTab>
+            <TabsTab value="week">Week</TabsTab>
+            <TabsTab value="month">Month</TabsTab>
+          </TabsList>
+          <TabsPanel value="today">Today's habits.</TabsPanel>
+          <TabsPanel value="week">This week.</TabsPanel>
+          <TabsPanel value="month">This month.</TabsPanel>
+        </Tabs>
+      </Item>
+
+      <Item name="progress">
+        <Progress value={60} className="max-w-sm">
+          <ProgressLabel>Daily completion</ProgressLabel>
+          <ProgressValue />
+          <ProgressTrack>
+            <ProgressIndicator />
+          </ProgressTrack>
+        </Progress>
+      </Item>
+
+      <Item name="meter">
+        <Meter value={3} min={0} max={8} className="max-w-sm">
+          <MeterLabel>Glasses of water</MeterLabel>
+          <MeterValue />
+          <MeterTrack>
+            <MeterIndicator />
+          </MeterTrack>
+        </Meter>
+      </Item>
+
+      <Item name="number-field">
+        <NumberField aria-label="Glasses" defaultValue={3} min={0} max={20} />
+      </Item>
+
+      <Item name="drawer">
+        <Drawer>
+          <DrawerTrigger render={<Button variant="outline" />}>Open drawer</DrawerTrigger>
+          <DrawerContent>
+            <DrawerHeader>
+              <DrawerTitle>New habit</DrawerTitle>
+              <DrawerDescription>A bottom sheet on mobile.</DrawerDescription>
+            </DrawerHeader>
+            <DrawerClose render={<Button />}>Done</DrawerClose>
+          </DrawerContent>
+        </Drawer>
       </Item>
 
       <Item name="select">
