@@ -90,7 +90,7 @@ export function createWikiClient(options: WikiClientOptions): WikiClient {
 
   const isFresh = (t: WikiTicket) => {
     const exp = Date.parse(t.expires_at);
-    return Number.isNaN(exp) || exp - Date.now() > REFRESH_MARGIN_MS;
+    return !Number.isNaN(exp) && exp - Date.now() > REFRESH_MARGIN_MS;
   };
 
   async function refresh(): Promise<WikiTicket | null> {

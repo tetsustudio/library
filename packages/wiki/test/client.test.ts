@@ -68,6 +68,17 @@ describe('authentication', () => {
     expect(calls[1]!.headers.get('authorization')).toBe('Bearer tkt_2');
   });
 
+  it('treats a ticket with an unreadable expires_at as expired', async () => {
+    let n = 0;
+    const provider = vi.fn(async () => ({ ticket: `tkt_${++n}`, expires_at: n === 1 ? 'not a date' : inMinutes(10) }));
+    const { fn, calls } = mockFetch(() => json(list));
+    const client = createWikiClient({ baseUrl: 'https://w.test', ticketProvider: provider, fetch: fn });
+    await client.listArticles();
+    await client.listArticles();
+    expect(provider).toHaveBeenCalledTimes(2);
+    expect(calls[1]!.headers.get('authorization')).toBe('Bearer tkt_2');
+  });
+
   it('retries once with a fresh ticket after a 401', async () => {
     let n = 0;
     const provider = vi.fn(async () => ({ ticket: `tkt_${++n}`, expires_at: inMinutes(10) }));
