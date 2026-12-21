@@ -10,6 +10,7 @@ Components and tokens for Tetsu Studio apps, documented at
 | [`@tetsustudio/reader`](packages/reader) | PDF, EPUB and Markdown reader: OCR, translation, read aloud, EPUB highlights and notes, progress sync and annotations adapters |
 | [`@tetsustudio/editor`](packages/editor) | Collaborative markdown editor (Milkdown + Yjs) with plain-text mode, spellcheck and uploadImage/storage/dictionaryBaseUrl/labels adapters; headless `/server` entry |
 | [`@tetsustudio/feedback-widget`](packages/feedback-widget) | `<tetsu-feedback>`: bug reports and comments with a masked screenshot and dictation, sent to the Tetsu feedback service |
+| [`@tetsustudio/wiki`](packages/wiki) | Reader for the Tetsu wiki service: `createWikiClient` and `WikiIndex`/`WikiArticle` React components that render published Markdown articles (GFM, no raw HTML, video support) |
 
 Basic components (button, dialog, select…) and a few composed ones (`combobox`,
 `date-picker`, `labeled-switch`, `skeleton-text`, which share the `field-trigger`
