@@ -5,11 +5,12 @@ import { test } from 'node:test'
 const BASE = 'https://library.tetsustudio.com/r/'
 const items = readdirSync('public/r').filter((f) => f.endsWith('.json') && f !== 'registry.json')
 
-test('registry ships the 21 basics, field-trigger, the theme and the app-shell block', () => {
+test('registry ships the 29 basics, field-trigger, the theme and the app-shell block', () => {
   const names = items.map((f) => f.replace('.json', '')).sort()
-  assert.equal(names.length, 24)
+  assert.equal(names.length, 32)
   for (const n of ['button', 'dialog', 'select', 'table', 'toast', 'tooltip', 'tetsu-theme', 'app-shell']) assert.ok(names.includes(n), n)
   for (const n of ['combobox', 'date-picker', 'labeled-switch', 'skeleton-text', 'field-trigger']) assert.ok(names.includes(n), n)
+  for (const n of ['checkbox', 'toggle-group', 'radio-group', 'tabs', 'progress', 'meter', 'number-field', 'drawer']) assert.ok(names.includes(n), n)
 })
 
 test('field-trigger is a lib item installed at lib/field-trigger.ts', () => {

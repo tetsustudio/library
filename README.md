@@ -11,7 +11,7 @@ Components and tokens for Tetsu Studio apps, documented at
 | [`@tetsustudio/editor`](packages/editor) | Collaborative markdown editor (Milkdown + Yjs) with plain-text mode, spellcheck and uploadImage/storage/dictionaryBaseUrl/labels adapters; headless `/server` entry |
 | [`@tetsustudio/feedback-widget`](packages/feedback-widget) | `<tetsu-feedback>`: bug reports and comments with a masked screenshot and dictation, sent to the Tetsu feedback service |
 
-Basic components (button, dialog, select…) and a few composed ones (`combobox`,
+Basic components (button, dialog, select, checkbox, toggle-group, radio-group, tabs, progress, meter, number-field, drawer…) and a few composed ones (`combobox`,
 `date-picker`, `labeled-switch`, `skeleton-text`, which share the `field-trigger`
 lib item installed at `lib/field-trigger.ts`) are a shadcn registry at
 `https://library.tetsustudio.com/r`, built from `apps/site/registry/{ui,lib}`; heavy

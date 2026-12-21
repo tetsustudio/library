@@ -21,7 +21,10 @@ const TITLES = {
   'dropdown-menu': 'Dropdown menu',
   'input-group': 'Input group',
   'labeled-switch': 'Labeled switch',
+  'number-field': 'Number field',
+  'radio-group': 'Radio group',
   'skeleton-text': 'Skeleton text',
+  'toggle-group': 'Toggle group',
 }
 const LIB_DESCRIPTIONS = {
   'field-trigger': 'Shared classes for fields that open a popover (combobox, date picker), matching the select trigger.',
