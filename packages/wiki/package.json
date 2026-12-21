@@ -1,6 +1,6 @@
 {
   "name": "@tetsustudio/wiki",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tetsu wiki reader: a framework-free client for the Tetsu wiki service and React components (WikiIndex, WikiArticle) that render its Markdown articles with GFM and no raw HTML.",
   "license": "MIT",
   "type": "module",
