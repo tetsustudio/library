@@ -192,7 +192,14 @@ export function Showcase() {
       </Item>
 
       <Item name="number-field">
-        <NumberField aria-label="Glasses" defaultValue={3} min={0} max={20} />
+        <NumberField
+          aria-label="Glasses"
+          decrementLabel="One less glass"
+          incrementLabel="One more glass"
+          defaultValue={3}
+          min={0}
+          max={20}
+        />
       </Item>
 
       <Item name="drawer">
