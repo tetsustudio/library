@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type MouseEvent, type ReactNode } from 'react';
-import type { WikiArticleSummary, WikiClient } from './client.ts';
+import type { WikiArticleSummary, WikiClient, WikiSearchMode } from './client.ts';
 import { useWikiArticles } from './hooks.ts';
 import { enLabels, type WikiLabels } from './labels.ts';
 
@@ -16,6 +16,8 @@ export interface WikiIndexProps {
   labels?: Partial<WikiLabels>;
   /** Search debounce in milliseconds. */
   debounceMs?: number;
+  /** How the search box matches: `text` (default), `semantic` or `hybrid`. Needs semantic search on in the service. */
+  searchMode?: WikiSearchMode;
   limit?: number;
   className?: string;
 }
@@ -31,7 +33,7 @@ function groupByCategory(articles: WikiArticleSummary[]): Array<{ category: stri
 }
 
 export function WikiIndex(props: WikiIndexProps): ReactNode {
-  const { client, locale, audience, category, hrefFor, onSelect, debounceMs = 300, limit, className } = props;
+  const { client, locale, audience, category, hrefFor, onSelect, debounceMs = 300, searchMode, limit, className } = props;
   const labels = { ...enLabels, ...props.labels };
   const inputId = useId();
   const [text, setText] = useState('');
@@ -42,7 +44,7 @@ export function WikiIndex(props: WikiIndexProps): ReactNode {
     return () => clearTimeout(t);
   }, [text, debounceMs]);
 
-  const list = useWikiArticles(client, { locale, category, audience, limit, q: q || undefined });
+  const list = useWikiArticles(client, { locale, category, audience, limit, q: q || undefined, mode: q ? searchMode : undefined });
 
   const open = (slug: string) => (e: MouseEvent) => {
     if (!onSelect) return;

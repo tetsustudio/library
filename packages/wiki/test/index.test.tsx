@@ -53,6 +53,16 @@ describe('WikiIndex', () => {
     expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
   });
 
+  it('searches with searchMode only while there is a query', async () => {
+    const { client, listArticles } = fakeClient({ list: async () => ({ data: three, next_cursor: null }) });
+    render(<WikiIndex client={client} debounceMs={20} searchMode="hybrid" />);
+    await screen.findByText('First steps');
+    expect(listArticles.mock.calls[0]![0]).not.toHaveProperty('mode', 'hybrid');
+    fireEvent.change(screen.getByLabelText(enLabels.searchLabel), { target: { value: 'plata' } });
+    await waitFor(() => expect(listArticles).toHaveBeenCalledTimes(2));
+    expect(listArticles.mock.calls[1]![0]).toMatchObject({ q: 'plata', mode: 'hybrid' });
+  });
+
   it('shows loading, empty and error states', async () => {
     let resolve!: (v: { data: never[]; next_cursor: null }) => void;
     const slow = fakeClient({ list: () => new Promise((r) => (resolve = r)) });

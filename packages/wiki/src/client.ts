@@ -31,10 +31,14 @@ export interface WikiArticleList {
   next_cursor: string | null;
 }
 
+export type WikiSearchMode = 'text' | 'semantic' | 'hybrid';
+
 export interface ListArticlesParams {
   locale?: string;
   category?: string;
   q?: string;
+  /** How `q` is matched: `text` (full-text, the service default), `semantic` or `hybrid`. Ignored without `q`. */
+  mode?: WikiSearchMode;
   audience?: string[];
   cursor?: string;
   limit?: number;
@@ -129,6 +133,7 @@ export function createWikiClient(options: WikiClientOptions): WikiClient {
       if (params.locale) q.set('locale', params.locale);
       if (params.category) q.set('category', params.category);
       if (params.q) q.set('q', params.q);
+      if (params.q && params.mode) q.set('mode', params.mode);
       for (const a of params.audience ?? []) q.append('audience', a);
       if (params.cursor) q.set('cursor', params.cursor);
       if (params.limit !== undefined) q.set('limit', String(params.limit));

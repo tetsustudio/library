@@ -42,7 +42,7 @@ Create the client once (module scope or `useMemo`): the hooks refetch when its i
 
 | Method | Calls |
 |---|---|
-| `listArticles({ locale, category, q, audience, cursor, limit })` | `GET /v1/articles`. `audience` is an array sent as a repeated parameter; it only narrows results for a key, a ticket's audiences come from the ticket. |
+| `listArticles({ locale, category, q, mode, audience, cursor, limit })` | `GET /v1/articles`. `mode` is how `q` matches: `text` (the service default), `semantic` (by meaning) or `hybrid` (both); it is sent only with `q`, and the service falls back to `text` when semantic search is off. `audience` is an array sent as a repeated parameter; it only narrows results for a key, a ticket's audiences come from the ticket. |
 | `getArticle(slug, { locale })` | `GET /v1/articles/{slug}`. Includes `media`. |
 
 Failures throw `WikiApiError` with `status`, `code` and `requestId` from the service's `{ error: { code, message, request_id } }` envelope (`http_error` when the body is not an envelope, `no_ticket` when the provider returns none). An article the caller cannot see is a `not_found`.
@@ -51,7 +51,7 @@ Failures throw `WikiApiError` with `status`, `code` and `requestId` from the ser
 
 | Component | Props |
 |---|---|
-| `WikiIndex` | `client`, `locale`, `audience`, `category`, `hrefFor(slug)`, `onSelect(slug)`, `labels`, `debounceMs` (300), `limit`, `className` |
+| `WikiIndex` | `client`, `locale`, `audience`, `category`, `hrefFor(slug)`, `onSelect(slug)`, `labels`, `debounceMs` (300), `searchMode` (`text`, `semantic` or `hybrid`), `limit`, `className` |
 | `WikiArticle` | `client`, `slug`, `locale`, `labels`, `className` |
 
 - `WikiIndex` groups articles by category in the service's order. While the search box has text, results come ordered by relevance and are not grouped. Titles link through `hrefFor`; `onSelect` is called on click (and prevents navigation when there is no `hrefFor`).

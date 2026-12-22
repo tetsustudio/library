@@ -143,6 +143,15 @@ describe('requests', () => {
     expect(p.get('limit')).toBe('20');
   });
 
+  it('sends the search mode with q and leaves it out without q', async () => {
+    const { fn, calls } = mockFetch(() => json(list));
+    const client = createWikiClient({ baseUrl: 'https://w.test', apiKey: 'k', fetch: fn });
+    await client.listArticles({ q: 'cerrar el turno', mode: 'hybrid' });
+    await client.listArticles({ mode: 'semantic' });
+    expect(calls[0]!.url.searchParams.get('mode')).toBe('hybrid');
+    expect(calls[1]!.url.search).toBe('');
+  });
+
   it('omits empty parameters', async () => {
     const { fn, calls } = mockFetch(() => json(list));
     const client = createWikiClient({ baseUrl: 'https://w.test', apiKey: 'k', fetch: fn });

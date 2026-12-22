@@ -9,6 +9,7 @@ export {
   type WikiClientOptions,
   type TicketProvider,
   type WikiTicket,
+  type WikiSearchMode,
   type WikiArticle as WikiArticleData,
   type WikiArticleSummary,
   type WikiArticleList,
