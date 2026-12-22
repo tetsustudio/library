@@ -28,7 +28,7 @@ export function useWikiArticles(client: WikiClient, params: Omit<ListArticlesPar
   const run = useRef(0);
   const paramsRef = useRef(params);
   paramsRef.current = params;
-  const key = JSON.stringify([params.locale, params.category, params.q, params.audience, params.limit]);
+  const key = JSON.stringify([params.locale, params.category, params.q, params.mode, params.audience, params.limit]);
 
   useEffect(() => {
     const id = ++run.current;
