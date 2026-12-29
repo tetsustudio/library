@@ -20,6 +20,14 @@ const PACKAGES = [
     name: '@tetsustudio/editor',
     what: 'Collaborative Markdown editor on Milkdown and Yjs, with image upload, spellcheck and a headless server entry.',
   },
+  {
+    name: '@tetsustudio/feedback-widget',
+    what: 'A form or a floating button for bug reports and comments, with a masked screenshot and dictation, sent to the Tetsu feedback service.',
+  },
+  {
+    name: '@tetsustudio/wiki',
+    what: 'A client and React components that list and show the Markdown articles of the Tetsu wiki service.',
+  },
 ]
 
 export default function Home() {

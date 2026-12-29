@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
 import { ALL_STYLES } from '../src/lib/styles.ts'
 
@@ -35,4 +35,14 @@ test('there is a demo for each component of the registry, and for nothing else',
   const demos = [...page('index').matchAll(/<section id="([^"]+)"/g)].map(([, name]) => name)
   assert.ok(components.length > 0)
   assert.deepEqual(demos.toSorted(), components.toSorted())
+})
+
+test('every published package is listed with its install command, and nothing else', () => {
+  const published = readdirSync('../../packages')
+    .map((dir) => JSON.parse(readFileSync(`../../packages/${dir}/package.json`, 'utf8')))
+    .filter((pkg) => !pkg.private)
+    .map((pkg) => pkg.name)
+  const listed = [...page('index').matchAll(/<code[^>]*>npm install ([^<]+)<\/code>/g)].map(([, name]) => name)
+  assert.ok(published.length > 0)
+  assert.deepEqual(listed.toSorted(), published.toSorted())
 })
