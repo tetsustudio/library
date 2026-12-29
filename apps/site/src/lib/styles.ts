@@ -10,6 +10,26 @@ export const MODE_KEY = 'library-mode'
 // Only gallery themes have a stylesheet of their own; the app styles come with the tokens.
 export const themeHref = (style: string) => (GALLERY.has(style) ? `/themes/${style}.css` : null)
 
+// Google Fonts that no stylesheet asks for: gallery themes import their own, except
+// vidrio, and the app styles only name them. Each entry lists every weight the style
+// uses; without a list Google sends 400 alone and the browser fakes the bold.
+const STYLE_FONTS: Record<string, string[]> = {
+  vidrio: ['Funnel+Display:wght@300..800', 'Funnel+Sans:wght@300..800', 'Martian+Mono:wght@400;500'],
+  isla: ['Geist:wght@400..700'],
+  lamina: ['Manrope:wght@400..800'],
+  riel: ['IBM+Plex+Sans:wght@400;500;600'],
+  dock: ['Bricolage+Grotesque:opsz,wght@12..96,400..800'],
+  revista: ['Inter+Tight:wght@400;500;600'],
+  mosaico: ['Plus+Jakarta+Sans:wght@400..800'],
+  zen: ['Geist:wght@400..700', 'Instrument+Serif'],
+  escritorio: ['Space+Mono:wght@400;700', 'Silkscreen'],
+}
+
+export const fontsHref = (style: string) =>
+  Object.hasOwn(STYLE_FONTS, style)
+    ? `https://fonts.googleapis.com/css2?${STYLE_FONTS[style].map((family) => `family=${family}&`).join('')}display=swap`
+    : null
+
 // Runs before paint so the page never flashes the default style.
 export const bootScript = `(() => {
   try {
