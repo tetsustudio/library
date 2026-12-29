@@ -90,7 +90,7 @@ export default function AppShellDemo() {
         <h1 className="font-heading text-2xl font-semibold">{pathname.slice(1)}</h1>
         <p className="text-muted-foreground">
           The <code>app-shell</code> block with the <code>{shell}</code> structure. Pick another one in
-          the header, or pick a style: the styles that declare a shell set it too.
+          the header, or pick a style: the structure stays the one you chose.
         </p>
         <a className="text-sm underline underline-offset-4" href="/">
           Back to the library

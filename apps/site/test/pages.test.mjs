@@ -14,3 +14,9 @@ test('every count of styles, in the text and in the description, is the real one
   assert.ok(counts.length >= 3)
   assert.deepEqual([...new Set(counts)], [String(ALL_STYLES.length)])
 })
+
+test('the shell demo does not promise that a style sets the shell', () => {
+  const html = page('app-shell')
+  assert.doesNotMatch(html, /declare a shell|set it too/)
+  assert.match(html, /pick a style: the structure stays the one you chose\./)
+})
