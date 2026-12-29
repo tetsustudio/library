@@ -28,6 +28,7 @@ const GROUPS: ShellGroup[] = [
   },
 ]
 const BOTTOM: ShellItem[] = [{ href: '/settings', label: 'Settings', icon: SettingsIcon }]
+const ENTRIES = [...GROUPS.flatMap((group) => group.items), ...BOTTOM]
 
 // The block under test: a sample app whose shell follows <html data-shell>. The selector
 // only writes that attribute, which is also what a settings page would do.
@@ -87,7 +88,7 @@ export default function AppShellDemo() {
       }
     >
       <div className="flex max-w-2xl flex-col gap-3 p-6">
-        <h1 className="font-heading text-2xl font-semibold">{pathname.slice(1)}</h1>
+        <h1 className="font-heading text-2xl font-semibold">{ENTRIES.find((entry) => entry.href === pathname)?.label}</h1>
         <p className="text-muted-foreground">
           The <code>app-shell</code> block with the <code>{shell}</code> structure. Pick another one in
           the header, or pick a style: the structure stays the one you chose.

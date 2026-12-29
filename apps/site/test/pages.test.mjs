@@ -20,3 +20,7 @@ test('the shell demo does not promise that a style sets the shell', () => {
   assert.doesNotMatch(html, /declare a shell|set it too/)
   assert.match(html, /pick a style: the structure stays the one you chose\./)
 })
+
+test('the shell demo is titled with the name of the open entry, not its path', () => {
+  assert.match(page('app-shell'), /<h1[^>]*>Home<\/h1>/)
+})
