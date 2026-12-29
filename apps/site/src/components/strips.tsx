@@ -1,0 +1,67 @@
+'use client'
+
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { CheckIcon } from 'lucide-react'
+import { reach } from '@/lib/reach'
+import { chooseStyle, useStyle } from '@/lib/style-store'
+import { ALL_STYLES } from '@/lib/styles'
+import { leaveCover } from '@/lib/view-store'
+
+const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+
+// The 23 styles, always in the same place. Each strip is a radio button on the real ground of its style.
+// `children` follows the last strip on a phone, where there is no back cover.
+export function Strips({ children }: { children?: ReactNode }) {
+  const { chosen } = useStyle()
+  const row = useRef<HTMLDivElement>(null)
+  const started = useRef(false)
+
+  useEffect(() => {
+    const calm = !started.current || matchMedia('(prefers-reduced-motion: reduce)').matches
+    started.current = true
+    if (row.current) reach(row.current, calm ? 'instant' : 'smooth')
+  }, [chosen])
+
+  // Also when it is the chosen one already: on a cover, pressing a strip goes back to the parts.
+  function choose(id: string) {
+    chooseStyle(id)
+    leaveCover()
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    const step = STEP[event.key]
+    if (!step || event.altKey || event.ctrlKey || event.metaKey) return
+    event.preventDefault()
+    const next = ALL_STYLES.at((ALL_STYLES.indexOf(chosen) + step) % ALL_STYLES.length)!
+    choose(next)
+    row.current?.querySelector<HTMLElement>(`[data-strip="${next}"]`)?.focus({ preventScroll: true })
+  }
+
+  return (
+    <div ref={row} className="strips">
+      <div role="radiogroup" aria-label="Style" className="contents" onKeyDown={onKeyDown}>
+        {ALL_STYLES.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={id === chosen}
+            tabIndex={id === chosen ? 0 : -1}
+            data-strip={id}
+            className="strip"
+            onClick={() => choose(id)}
+            // The script before paint marks the saved one.
+            suppressHydrationWarning
+          >
+            <span className="strip-name">
+              {id}
+              <CheckIcon aria-hidden />
+            </span>
+            <span className="strip-mark" />
+          </button>
+        ))}
+      </div>
+      {children}
+    </div>
+  )
+}

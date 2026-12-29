@@ -6,17 +6,10 @@ export const ALL_STYLES = [...new Set<string>([...STYLE_IDS, ...GALLERY_THEMES])
 export const GALLERY = new Set<string>(GALLERY_THEMES)
 export const STYLE_KEY = 'library-style'
 export const MODE_KEY = 'library-mode'
+export const DEFAULT_STYLE = 'tetsu'
 
 // A browser can block storage, and then even touching localStorage throws. The site
 // keeps working: the choice lasts until the page is closed.
-export function readSaved(key: string, fallback: string) {
-  try {
-    return localStorage.getItem(key) || fallback
-  } catch {
-    return fallback
-  }
-}
-
 export function save(key: string, value: string) {
   try {
     localStorage.setItem(key, value)
@@ -46,7 +39,10 @@ export const fontsHref = (style: string) =>
     ? `https://fonts.googleapis.com/css2?${STYLE_FONTS[style].map((family) => `family=${family}&`).join('')}display=swap`
     : null
 
-// Runs before paint so the page never flashes the default style.
+export const themeLinkId = (style: string) => `theme-${style}`
+
+// Runs before paint so the page never flashes the default style. A saved style that no longer
+// exists opens the default one.
 export const bootScript = `(() => {
   const read = (key, fallback) => {
     try {
@@ -55,13 +51,14 @@ export const bootScript = `(() => {
       return fallback
     }
   }
-  const style = read('${STYLE_KEY}', 'tetsu')
+  const saved = read('${STYLE_KEY}', '')
+  const style = ${JSON.stringify(ALL_STYLES)}.includes(saved) ? saved : '${DEFAULT_STYLE}'
   const root = document.documentElement
   root.dataset.style = style
-  root.classList.toggle('dark', read('${MODE_KEY}', 'dark') === 'dark')
+  root.classList.toggle('dark', read('${MODE_KEY}', 'light') === 'dark')
   if (${JSON.stringify(GALLERY_THEMES)}.includes(style)) {
     const link = document.createElement('link')
-    link.id = 'theme-css'
+    link.id = '${themeLinkId('')}' + style
     link.rel = 'stylesheet'
     link.href = '/themes/' + style + '.css'
     document.head.appendChild(link)

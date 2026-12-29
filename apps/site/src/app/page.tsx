@@ -1,6 +1,12 @@
-import { ThemePicker } from '@/components/theme-picker'
-import { Showcase } from '@/components/showcase'
+import { VISUAL_STYLES, isStyleId } from '@tetsustudio/tokens'
 import { CopyCommand } from '@/components/copy-command'
+import { ModeButton, ViewLink, ViewTitle } from '@/components/frame-controls'
+import { LeafHead } from '@/components/leaf-head'
+import { Names } from '@/components/names'
+import { Showcase } from '@/components/showcase'
+import { Strips } from '@/components/strips'
+import { PARTS, viewScript } from '@/lib/parts'
+import { reach } from '@/lib/reach'
 import { ALL_STYLES } from '@/lib/styles'
 
 const PACKAGES = [
@@ -30,90 +36,137 @@ const PACKAGES = [
   },
 ]
 
+const ABOUT = Object.fromEntries(
+  ALL_STYLES.map((id) => [id, isStyleId(id) ? VISUAL_STYLES[id].description.en : 'Gallery theme from style.tetsustudio.com.']),
+)
+
+// The server writes the default style and the home. This runs right after the strips, the head and the names, and
+// marks in them the saved style and the open view before the first paint. React does the same when it starts.
+const markScript = `(() => {
+  const { style, anchor } = document.documentElement.dataset
+  for (const strip of document.querySelectorAll('.strip')) {
+    const chosen = strip.dataset.strip === style
+    strip.setAttribute('aria-checked', chosen)
+    strip.tabIndex = chosen ? 0 : -1
+  }
+  document.querySelector('[data-style-name]').textContent = style
+  document.querySelector('[data-style-about]').textContent = ${JSON.stringify(ABOUT)}[style]
+  if (anchor) for (const link of document.querySelectorAll('a[href="#' + anchor + '"]')) link.setAttribute('aria-current', 'page')
+  ;(${reach})(document.querySelector('.strips'), 'instant')
+})()`
+
+// The open part, by address. The attribute is there before paint, and with it the part.
+const openPart = `${PARTS.map((id) => `html[data-anchor='${id}'] .piece[id='${id}']`).join()}{display:grid}`
+
+// The title depends on the anchor, which the server does not know: <ViewTitle> writes it.
+export const metadata = { title: null }
+
+// The window is a fan: the front cover, the strips of the styles and the back cover, with one leaf open among them.
 export default function Home() {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-16 px-5 py-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <a href="/" className="font-heading text-xl font-semibold">
+    <div className="fan">
+      <ViewTitle />
+      <script dangerouslySetInnerHTML={{ __html: viewScript }} />
+      <style dangerouslySetInnerHTML={{ __html: openPart }} />
+
+      <header className="front site">
+        <ViewLink to="" className="brand">
           Tetsu library
-        </a>
-        <ThemePicker />
+        </ViewLink>
+        <h1>Components and tokens for every Tetsu app.</h1>
+        <ViewLink to="start" className="cover-link">
+          Start
+        </ViewLink>
+        <ModeButton />
       </header>
 
-      <section className="flex max-w-3xl flex-col gap-5">
-        <h1 className="font-heading text-4xl font-semibold tracking-tight md:text-5xl">
-          Components and tokens for every Tetsu app.
-        </h1>
-        <p className="text-lg text-muted-foreground">
-          Basic components install as source through a shadcn registry. Heavy pieces (tables, reader,
-          editor) ship as npm packages and update with Dependabot. Everything reads the same CSS variables,
-          so a style from{' '}
-          <a className="underline underline-offset-4" href="https://style.tetsustudio.com">
-            style.tetsustudio.com
-          </a>{' '}
-          themes all of it. Pick one of the {ALL_STYLES.length} styles above.
-        </p>
-      </section>
+      <Strips>
+        <ViewLink to="app-shell" className="cover-link site">
+          App shell
+        </ViewLink>
+        <ViewLink to="packages" className="cover-link site">
+          Packages
+        </ViewLink>
+      </Strips>
 
-      <section className="flex flex-col gap-5">
-        <h2 className="font-heading text-2xl font-semibold">Start</h2>
-        <ol className="flex flex-col gap-4">
-          <li className="flex flex-col gap-2">
-            <span className="text-sm text-muted-foreground">1. Add the theme (Tailwind v4 app with shadcn set up)</span>
-            <CopyCommand command="npx shadcn@latest add https://library.tetsustudio.com/r/tetsu-theme.json" />
-          </li>
-          <li className="flex flex-col gap-2">
-            <span className="text-sm text-muted-foreground">2. Pick a style on the html element</span>
-            <CopyCommand command={'<html data-style="tetsu" class="dark">'} />
-          </li>
-          <li className="flex flex-col gap-2">
-            <span className="text-sm text-muted-foreground">3. Add components, or a gallery theme</span>
-            <CopyCommand command="npx shadcn@latest add https://library.tetsustudio.com/r/button.json" />
-            <CopyCommand command="@import '@tetsustudio/tokens/themes/vidrio.css';" />
-          </li>
-        </ol>
-      </section>
-
-      <section className="flex flex-col gap-5">
-        <h2 className="font-heading text-2xl font-semibold">Packages</h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {PACKAGES.map((p) => (
-            <article key={p.name} className="flex flex-col gap-3 rounded-lg border border-border p-5">
-              <a
-                href={`https://www.npmjs.com/package/${p.name}`}
-                className="font-mono text-sm font-medium underline-offset-4 hover:underline"
-              >
-                {p.name}
-              </a>
-              <p className="text-sm text-muted-foreground">{p.what}</p>
-              <CopyCommand command={`npm install ${p.name}`} />
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-5">
-        <h2 className="font-heading text-2xl font-semibold">Components</h2>
-        <Showcase />
-      </section>
-
-      <section className="flex flex-col gap-5">
-        <h2 className="font-heading text-2xl font-semibold">App shell</h2>
-        <p className="max-w-3xl text-muted-foreground">
-          One block, seven app structures (docked, floating, inset, bare, rail, dock, topnav) keyed on{' '}
-          <code>&lt;html data-shell&gt;</code>. Navigation, current path, link component and header slot
-          come in as props.
-        </p>
-        <CopyCommand command="npx shadcn@latest add https://library.tetsustudio.com/r/app-shell.json" />
-        <a className="w-fit text-sm underline underline-offset-4" href="/app-shell">
-          Open the live demo
+      <div className="back site">
+        <a href="https://github.com/tetsustudio/library" className="cover-link minor">
+          GitHub
         </a>
-      </section>
+        <ViewLink to="packages" className="cover-link">
+          Packages
+        </ViewLink>
+        <ViewLink to="app-shell" className="cover-link">
+          App shell
+        </ViewLink>
+      </div>
 
-      <footer className="border-t border-border pt-6 text-sm text-muted-foreground">
-        MIT · <a href="https://github.com/tetsustudio/library">github.com/tetsustudio/library</a> · registry at{' '}
-        <a href="/r/registry.json">/r/registry.json</a>
-      </footer>
+      <main className="leaf">
+        <LeafHead about={ABOUT} />
+        <Names />
+        <script dangerouslySetInnerHTML={{ __html: markScript }} />
+
+        <div className="scroll" data-scroller tabIndex={-1}>
+          <Showcase />
+
+          <div id="start" className="page page-start site">
+            <h2 data-view-title tabIndex={-1}>
+              Start
+            </h2>
+            <p>
+              Basic components install as source through a shadcn registry. Heavy pieces (tables, reader, editor) ship as npm
+              packages and update with Dependabot. Everything reads the same CSS variables, so a style from{' '}
+              <a href="https://style.tetsustudio.com">style.tetsustudio.com</a> themes all of it. Pick one of the{' '}
+              {ALL_STYLES.length} styles.
+            </p>
+            <ol>
+              <li>
+                <span>1. Add the theme (Tailwind v4 app with shadcn set up)</span>
+                <CopyCommand command="npx shadcn@latest add https://library.tetsustudio.com/r/tetsu-theme.json" />
+              </li>
+              <li>
+                <span>2. Pick a style on the html element</span>
+                <CopyCommand command={'<html data-style="tetsu" class="dark">'} />
+              </li>
+              <li>
+                <span>3. Add components, or a gallery theme</span>
+                <CopyCommand command="npx shadcn@latest add https://library.tetsustudio.com/r/button.json" />
+                <CopyCommand command="@import '@tetsustudio/tokens/themes/vidrio.css';" />
+              </li>
+            </ol>
+          </div>
+
+          <div className="page page-back site">
+            <div id="app-shell">
+              <h2 data-view-title tabIndex={-1}>
+                App shell
+              </h2>
+              <p>
+                One block, seven app structures (docked, floating, inset, bare, rail, dock, topnav) keyed on{' '}
+                <code>&lt;html data-shell&gt;</code>. Navigation, current path, link component and header slot come in as props.
+              </p>
+              <CopyCommand command="npx shadcn@latest add https://library.tetsustudio.com/r/app-shell.json" />
+              <a href="/app-shell">Open the live demo</a>
+            </div>
+            <div id="packages">
+              <h2 data-view-title tabIndex={-1}>
+                Packages
+              </h2>
+              {PACKAGES.map((p) => (
+                <article key={p.name}>
+                  <a href={`https://www.npmjs.com/package/${p.name}`}>{p.name}</a>
+                  <p>{p.what}</p>
+                  <CopyCommand command={`npm install ${p.name}`} />
+                </article>
+              ))}
+            </div>
+            <footer>
+              MIT · <a href="https://github.com/tetsustudio/library">github.com/tetsustudio/library</a> · registry at{' '}
+              <a href="/r/registry.json">/r/registry.json</a>
+            </footer>
+          </div>
+        </div>
+      </main>
     </div>
   )
 }

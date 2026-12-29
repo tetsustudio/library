@@ -9,7 +9,7 @@ Tick a slice only after its checks were seen passing, and write its commits next
 
 - [x] s1 Fixes that ship alone: loading and text (F1 to F7). Commits 6871caa, 71a9b33, 2087f74, b3b4804, 8be63c9, a4c936c, c837729. Evidence: 23 styles on both routes in a production build, no failed request; see Log
 - [x] s2 Fixes that ship alone: parts, packages, copy and phone width (F8 to F11), base measurements, docs commit. Commits a88de9b, 3d32d34, 154fb62, eb61282, 3872278 and the docs commit. Evidence: 15 of 15 browser checks, 22 of 22 site tests; see Log
-- [ ] s3 Foundation: frame tokens, fonts, covers, strips, phone lips, views by address
+- [x] s3 Foundation: frame tokens, fonts, covers, strips, phone lips, views by address. Commit "feat(site): show the library as a fan of styles". Evidence: 56 of 56 browser checks twice, 33 of 33 site tests; see Log
 - [ ] s4 All parts, one part and the finder
 - [ ] s5 Start, App shell and Packages covers, and Not found
 - [ ] s6 Shell demo
@@ -33,8 +33,8 @@ Paths are relative to `apps/site/src/`.
 | F9 | A failed copy says nothing | `components/copy-command.tsx:16` | s2 | fixed (3d32d34) |
 | F10 | Five components have no demo: `combobox`, `date-picker`, `labeled-switch`, `skeleton-text`, `tooltip` | `components/showcase.tsx` | s2 | fixed (154fb62) |
 | F11 | Two packages are not listed: `feedback-widget`, `wiki` | `app/page.tsx` | s2 | fixed (eb61282) |
-| F12 | The style picker scrolls away and shows only ids | `app/page.tsx:28-33` | s3 | open |
-| F13 | The home has no `main` landmark | `app/page.tsx:27` | s3 | open |
+| F12 | The style picker scrolls away and shows only ids | `app/page.tsx:28-33` | s3 | fixed (s3) |
+| F13 | The home has no `main` landmark | `app/page.tsx:27` | s3 | fixed (s3) |
 | F14 | No index and no search | `app/page.tsx` | s4 | open |
 | F15 | 23 of 33 commands are cut before the component's name | `components/copy-command.tsx:10` | s4, s5 | open |
 | F16 | Copy buttons are 16 px and do not say what they copy | `components/copy-command.tsx:11-14` | s4, s5 | open |
@@ -56,6 +56,11 @@ Run `node test/browser/measure.mjs` in `apps/site` on a production build. Median
 |---|---|---|---|
 | eb61282, before the redesign | `/` | 702 KB in 23 requests (scripts 309, fonts 358) | 1.04 s (1.03 to 1.12) |
 | eb61282, before the redesign | `/app-shell` | 610 KB in 21 requests (scripts 228, fonts 358) | 0.93 s (0.93 to 0.95) |
+| s3, the frame | `/` | 648 KB in 39 requests (scripts 312, fonts 294) | 0.88 s (0.86 to 0.90) |
+| s3, the frame | `/app-shell` | 484 KB in 17 requests (scripts 228, fonts 227) | 0.78 s (0.77 to 0.79) |
+
+s3 makes more requests on `/`: the 20 small font files of the strips, one per family. The page still weighs 8 % less,
+because only Golos Text and Inter are preloaded now, and it paints sooner.
 
 The limits of 15 % are then 807 KB and 1.20 s for `/`, and 702 KB and 1.07 s for `/app-shell`. The machine was busy with other builds, so repeat a slow result before explaining it.
 
@@ -107,3 +112,31 @@ For the next slices:
 - `[role=option]` also matches the lists of closed demos. Look inside the open layer, like `[data-slot=combobox-content]`.
 - The coverage test finds the demos by `<section id="...">`, and the packages by `npm install` inside a `<code>`. s4 and s5 may change that markup: update how the test looks, not what it compares.
 - s4 and s5 replace the copy button (F15, F16). Today a second failed copy leaves the first note on screen, which still says that its command is selected.
+
+### s3, 2026-12-29
+
+- The page is one fixed fan (`src/app/frame.css`): covers, 23 strips and the open leaf. Today's demos, commands, packages and links are all in it.
+- `npm run strips` writes `src/app/strips.css` from the tokens package. The test fails if the file is old, or if a new style has no heading font.
+- `src/lib/parts.ts` says what each address shows, `view-store.ts` changes the view, `style-store.ts` is the one style and mode for both routes,
+  and `focus.ts` moves the focus. Nothing is unmounted when the view changes, so what was typed in a demo stays.
+- Checked at the seven sizes of the plan and at 320x568, and by eye up to 2560 px, on a wide touch screen and on a phone lying down:
+  no sideways scroll, no strip moves with any of the 23 styles, and strips are at least 44 px wide under 1144 px.
+- Strip colors equal the computed tokens of all 23 styles in both modes. Screenshots compared with `home`, `home-dark`, `home-papel` and `small/home-*`:
+  the frame matches. The captions, the finder and the covers still hold today's content; s4 and s5 change them.
+- Bugs found and fixed on the way: the title of a part was wrong on a direct load, because the metadata of Next.js wrote over it; the fallback
+  fonts of the strips downloaded five families for nothing; with the text at 200% a phone hid the open part and cut names.
+- Style names in Inter look slightly wider than in the mockup, which used the Inter installed in the machine. The site uses the one it already served.
+- Typecheck and tests of the whole repo pass, and so does the site build. The repo has no lint script. Nothing changed in `packages/` or `registry/`.
+
+Tests changed because the design moved what they look for:
+
+- `test/browser/home.test.mjs`: the tooltip check starts from the leaf, as the caption is now under the demo; the packages are looked for at `/#packages`.
+- `test/styles.test.mjs`: the first visit is light. `readSaved` is gone, so reading a saved choice is checked through the script of the page head.
+
+For the next slices:
+
+- Text of the frame goes inside `.site`, with sizes in `calc(var(--site-rem) * n)`. Never `rem` or `px`: three styles change the root size.
+- A view needs three things: its entry in `parts.ts`, an element with that `id`, and a `[data-view-title]` inside that takes the focus.
+- Back closes an open layer by sending Escape to the document. A new kind of layer must close with Escape too; add it to `LAYERS` in `test/browser/frame.test.mjs`.
+- Chrome drops the focus for some milliseconds on Back, after `popstate`. Read it in a check once settled.
+- The caption (`Item` in `showcase.tsx`, `.caption` and `.command` in `frame.css`) is a bridge until s4, and `/app-shell` keeps its page and lists until s6.

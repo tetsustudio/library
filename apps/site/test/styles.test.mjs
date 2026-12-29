@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import vm from 'node:vm'
-import { ALL_STYLES, MODE_KEY, STYLE_KEY, bootScript, fontsHref, readSaved, save, themeHref } from '../src/lib/styles.ts'
+import { ALL_STYLES, MODE_KEY, STYLE_KEY, bootScript, fontsHref, save, themeHref } from '../src/lib/styles.ts'
 
 const stylesCss = readFileSync(createRequire(import.meta.url).resolve('@tetsustudio/tokens/styles.css'), 'utf8')
 
@@ -16,7 +16,7 @@ const blocked = {
 
 // Runs the script of the page head in a fake page and returns what it left there.
 function boot(saved, storage = { localStorage: { getItem: (key) => saved[key] ?? null } }) {
-  const root = { dataset: { style: 'tetsu' }, dark: true, classList: { toggle: (_, on) => (root.dark = on) } }
+  const root = { dataset: { style: 'tetsu' }, dark: false, classList: { toggle: (_, on) => (root.dark = on) } }
   const links = []
   const document = {
     documentElement: root,
@@ -85,7 +85,18 @@ test('with storage blocked the page opens in the default style with its theme fi
   assert.deepEqual(boot({}).links, ['/themes/tetsu.css'])
 })
 
-test('with storage blocked, reading and saving a choice does not fail', (t) => {
+test('the first visit is light, in tetsu', () => {
+  assert.deepEqual(boot({}), { style: 'tetsu', dark: false, links: ['/themes/tetsu.css'] })
+})
+
+test('a saved choice wins over the first visit, and a style that no longer exists opens tetsu', () => {
+  const page = boot({ [STYLE_KEY]: 'recto', [MODE_KEY]: 'dark' })
+  assert.deepEqual([page.style, page.dark], ['recto', true])
+  assert.equal(boot({ [MODE_KEY]: 'light' }).dark, false)
+  for (const gone of ['neon', 'constructor']) assert.deepEqual(boot({ [STYLE_KEY]: gone }), boot({}))
+})
+
+test('with storage blocked, saving a choice does not fail; without it blocked, the next page opens in it', (t) => {
   const real = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   t.after(() => (real ? Object.defineProperty(globalThis, 'localStorage', real) : delete globalThis.localStorage))
 
@@ -93,14 +104,15 @@ test('with storage blocked, reading and saving a choice does not fail', (t) => {
     configurable: true,
     ...Object.getOwnPropertyDescriptor(blocked, 'localStorage'),
   })
-  save(MODE_KEY, 'light')
-  assert.equal(readSaved(MODE_KEY, 'dark'), 'dark')
+  save(MODE_KEY, 'dark')
 
-  const kept = new Map()
+  const kept = {}
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
-    value: { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) },
+    value: { setItem: (key, value) => (kept[key] = value) },
   })
-  save(MODE_KEY, 'light')
-  assert.equal(readSaved(MODE_KEY, 'dark'), 'light')
+  save(MODE_KEY, 'dark')
+  save(STYLE_KEY, 'papel')
+  const page = boot(kept)
+  assert.deepEqual([page.style, page.dark], ['papel', true])
 })

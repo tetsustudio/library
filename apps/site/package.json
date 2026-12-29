@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "registry": "node scripts/registry.mjs && shadcn build --output public/r && node scripts/copy-themes.mjs",
+    "strips": "node scripts/strips.mjs",
     "dev": "npm run registry && next dev",
     "build": "npm run registry && next build",
     "start": "next start",

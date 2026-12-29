@@ -32,28 +32,12 @@ export function CopyCommand({ command }: { command: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-md bg-surface px-3 py-2">
-      <div className="flex items-center gap-2">
-        <code
-          ref={code}
-          className={`min-w-0 flex-1 font-mono text-xs ${failed ? 'select-all wrap-anywhere' : 'truncate'}`}
-        >
-          {command}
-        </code>
-        <button
-          type="button"
-          aria-label={label}
-          className="shrink-0 text-muted-foreground hover:text-foreground"
-          onClick={copy}
-        >
-          <Icon className="size-4" />
-        </button>
-      </div>
-      {failed && (
-        <p role="alert" className="text-xs font-medium">
-          Could not copy. The command is selected: copy it by hand.
-        </p>
-      )}
+    <div className="command">
+      <code ref={code}>{command}</code>
+      <button type="button" aria-label={label} onClick={copy}>
+        <Icon />
+      </button>
+      {failed && <p role="alert">Could not copy. The command is selected: copy it by hand.</p>}
     </div>
   )
 }

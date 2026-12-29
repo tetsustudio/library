@@ -139,7 +139,8 @@ test('29 demos and 6 packages are shown', async (t) => {
   const names = items.filter((item) => item.type === 'registry:ui').map((item) => item.name)
   assert.equal(names.length, 29)
   for (const name of names) assert.ok(await demo(page, name).getByRole('heading', { name, exact: true }).isVisible(), name)
-  assert.equal(await page.locator('article').count(), 6)
+  await page.goto(`${BASE}/#packages`)
+  assert.equal(await page.locator('article:visible').count(), 6)
 })
 
 test('combobox: filters, and chooses with the keyboard and with the mouse', async (t) => {
@@ -217,7 +218,8 @@ test('tooltip: names each icon button on hover and on keyboard focus', async (t)
   await page.mouse.move(0, 0)
   await tip('Send by email').waitFor({ state: 'hidden' })
 
-  await box.getByRole('link', { name: '/r/tooltip.json' }).focus()
+  // The first stop of the parts, right after the names.
+  await page.locator('[data-scroller]').focus()
   await page.keyboard.press('Tab')
   await tip('Send by email').waitFor()
   await page.keyboard.press('Tab')

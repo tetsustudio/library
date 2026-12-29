@@ -1,0 +1,873 @@
+/* The frame of the site: covers, strips, captions, names and pages. It has its own color and type, and no style
+   changes it. The open leaf and the parts wear the chosen style through the token contract, which is not touched here.
+   Plain CSS outside any layer, because the styles restyle headings and buttons outside of them too.
+
+   Font sizes are multiples of --site-rem (strips.css), never px: it follows the reader's text size, and undoes the
+   smaller root of recto, consola and escritorio. */
+
+:root {
+  --site-paper: #f1f1ef;
+  --site-ink: #141414;
+  --site-ink-2: #5a5a58;
+  --site-rule: #d3d3cf;
+  --site-font: var(--font-golos), system-ui, sans-serif;
+  --site-t: 220ms;
+}
+:root.dark {
+  --site-paper: #141414;
+  --site-ink: #f1f1ef;
+  --site-ink-2: #a9a9a5;
+  --site-rule: #363634;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --site-t: 0ms;
+  }
+}
+
+/* ---------- text of the frame, out of reach of the styles ---------- */
+
+.site {
+  background: var(--site-paper);
+  color: var(--site-ink);
+  font-size: calc(var(--site-rem) * 0.9375);
+  line-height: 1.4;
+}
+html[data-style] .site,
+html[data-style] .site :is(h1, h2, h3, code) {
+  font-family: var(--site-font);
+  font-variation-settings: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html[data-style] .site :is(h1, h2, h3) {
+  font-weight: 600;
+}
+.site a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.site :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -3px;
+}
+.fan [tabindex='-1']:focus:not([role='radio'], .spot *) {
+  outline: none;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.when-dark,
+.dark .when-light {
+  display: none;
+}
+.dark .when-dark {
+  display: contents;
+}
+
+/* ---------- the fan, on a laptop ---------- */
+
+.fan {
+  --cover: 56px;
+  --strip: clamp(31px, 32px + (100vw - 1440px) * 0.0239, 64px);
+  --open: calc(100vw - 2 * var(--cover) - var(--strip-count) * var(--strip));
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: clip;
+  background: var(--site-paper);
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 1407px) {
+  .fan {
+    --strip: 24px;
+  }
+}
+
+.front,
+.back {
+  position: absolute;
+  inset-block: 0;
+  width: var(--cover);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.front {
+  left: 0;
+}
+.back {
+  right: 0;
+  justify-content: flex-end;
+}
+/* Written upwards, like the strips: the brand first, the text above it. */
+:is(.front, .back) > :is(a, h1),
+.strips > .cover-link {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  white-space: nowrap;
+}
+.site .brand {
+  order: 3;
+  margin-bottom: auto;
+  padding: 15px;
+  line-height: 26px;
+  font-size: calc(var(--site-rem) * 1.375);
+  font-weight: 600;
+  text-decoration: none;
+}
+html[data-style] .front h1 {
+  order: 2;
+  min-height: 0;
+  margin-top: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 26px;
+  font-size: calc(var(--site-rem) * 1.0625);
+  font-weight: 400;
+  color: var(--site-ink-2);
+}
+.cover-link {
+  order: 4;
+  width: var(--cover);
+  padding: 18px 0;
+  line-height: var(--cover);
+  font-size: calc(var(--site-rem) * 0.9375);
+  font-weight: 500;
+}
+.site .cover-link,
+.site.cover-link {
+  text-decoration: none;
+}
+.cover-link.minor {
+  color: var(--site-ink-2);
+  font-weight: 400;
+}
+.mode {
+  order: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--cover);
+  height: 56px;
+  cursor: pointer;
+}
+.mode > .when-light {
+  display: contents;
+}
+.dark .mode > .when-light {
+  display: none;
+}
+.mode svg {
+  width: 20px;
+  height: 20px;
+}
+.site .cover-link[aria-current],
+.site.cover-link[aria-current] {
+  background: var(--site-ink);
+  color: var(--site-paper);
+}
+@media (hover: hover) {
+  .cover-link:hover,
+  .mode:hover {
+    background: var(--site-ink);
+    color: var(--site-paper);
+  }
+}
+@media (max-height: 660px) {
+  html[data-style] .front h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .site .brand {
+    margin-top: auto;
+  }
+}
+
+/* ---------- the strips: always in the same place, on the ground of their style (strips.css) ---------- */
+
+.strips {
+  position: absolute;
+  inset: 0 var(--cover);
+  display: flex;
+}
+.strips > .cover-link {
+  display: none;
+}
+.strip {
+  position: relative;
+  flex: none;
+  width: var(--strip);
+  height: calc(100% - 20px);
+  margin-top: 20px;
+  overflow: hidden;
+  border-left: 1px solid color-mix(in srgb, var(--strip-ink) 16%, var(--strip-ground));
+  background: var(--strip-ground);
+  color: var(--strip-ink);
+  cursor: pointer;
+  transition:
+    height var(--site-t),
+    margin var(--site-t);
+}
+.strip:nth-child(11) {
+  margin-right: var(--open);
+}
+.strip:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -3px;
+}
+.strip-name {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  height: 260px;
+  padding: 20px 0;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  white-space: nowrap;
+  font-family: var(--strip-font);
+  font-size: calc(var(--site-rem) * 1.1875 * var(--strip-size));
+  font-weight: var(--strip-weight);
+  line-height: 1;
+}
+.strip-name svg {
+  display: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-block-start: auto;
+  rotate: 180deg;
+}
+.strip-mark {
+  position: absolute;
+  top: 20px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 52px;
+  border-radius: var(--strip-corner);
+  background: var(--strip-accent);
+  transition: height var(--site-t);
+}
+@media (hover: hover) {
+  .strip:hover .strip-mark {
+    height: 104px;
+  }
+}
+/* Told apart without color: full height, a band across the top, the name in an inverted block and a check. */
+.strip[aria-checked='true'] {
+  height: 100%;
+  margin-top: 0;
+}
+.strip[aria-checked='true'] .strip-mark {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 20px;
+  border-radius: 0;
+}
+.strip[aria-checked='true'] .strip-name {
+  height: auto;
+  min-height: 132px;
+  gap: 12px;
+  padding-bottom: 10px;
+  background: var(--strip-ink);
+  color: var(--strip-ground);
+}
+.strip[aria-checked='true'] svg {
+  display: block;
+  margin-block: 0;
+  margin-inline-start: auto;
+}
+
+/* ---------- the open leaf ---------- */
+
+.leaf {
+  --pad: max(32px, (100cqw - 760px) / 2);
+  container-type: inline-size;
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--cover) + 11 * var(--strip));
+  width: var(--open);
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  isolation: isolate;
+  overflow: clip;
+  border-inline: 1px solid var(--site-rule);
+  background: var(--strip-ground);
+}
+.ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--strip-ground);
+}
+.leaf-head {
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: space-between;
+  column-gap: 28px;
+  min-height: 112px;
+  padding: 20px var(--pad) 0;
+  /* Before the theme file arrives the ground is already right, and so is the text on it. */
+  color: var(--strip-ink);
+}
+html[data-style] .leaf-head h2 {
+  font-family: var(--strip-font);
+  font-size: calc(var(--site-rem) * var(--head, 3.75) * var(--strip-size));
+  font-weight: var(--strip-weight);
+  font-variation-settings: normal;
+  line-height: 1;
+  text-transform: none;
+}
+.leaf-head p {
+  /* Beside the name while there is room for a few words to a line, and under it when there is not. */
+  flex: 1 0 8em;
+  max-width: 30ch;
+  font-size: calc(var(--site-rem) * 0.9375);
+  line-height: 1.4;
+}
+.scroll {
+  grid-row: 2;
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--strip-ink) transparent;
+}
+
+/* ---------- the parts ---------- */
+
+.spot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 44px var(--pad);
+}
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 20px;
+  padding: 0 var(--pad);
+}
+.dark .caption {
+  border-block: 1px solid var(--site-rule);
+}
+.caption a {
+  display: block;
+  width: fit-content;
+  line-height: 44px;
+}
+.caption .command {
+  flex: 1 0 100%;
+  margin-top: -10px;
+}
+/* One part alone. page.tsx shows it, by the address; the other 28 are only hidden. */
+html[data-view='part'] .piece {
+  display: none;
+  /* With very large text the caption takes the leaf: the part keeps some room and the leaf scrolls. */
+  grid-template-rows: minmax(min(260px, 60vh), 1fr) auto;
+  min-height: 100%;
+}
+html[data-view='part'] .spot {
+  align-content: safe center;
+  overflow: auto;
+  padding-block: 16px;
+}
+
+.command {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+.command code {
+  overflow-wrap: anywhere;
+  font-size: calc(var(--site-rem) * 0.90625);
+  line-height: 1.45;
+  user-select: all;
+}
+.command button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  cursor: pointer;
+}
+.command svg {
+  width: 20px;
+  height: 20px;
+}
+.command p {
+  grid-column: 1 / -1;
+  padding-bottom: 12px;
+  font-weight: 500;
+}
+
+/* ---------- the pages of the covers ---------- */
+
+.page {
+  display: none;
+  min-height: 100%;
+  padding: 36px var(--pad);
+}
+html[data-view='start'] .page-start,
+html[data-view='back'] .page-back {
+  display: block;
+}
+html:is([data-view='start'], [data-view='back']) :is(.piece, .leaf-head) {
+  display: none;
+}
+.page h2 {
+  scroll-margin-top: 24px;
+  font-size: calc(var(--site-rem) * 2.75);
+  line-height: 1.1;
+}
+.page > p,
+#app-shell > p {
+  max-width: 62ch;
+  margin-block: 16px 26px;
+  font-size: var(--site-rem);
+  line-height: 1.5;
+}
+.page :is(li, article) {
+  padding: 14px 0 10px;
+  border-top: 1px solid var(--site-rule);
+}
+.page li > span,
+.page article > p,
+.page footer {
+  color: var(--site-ink-2);
+}
+.page article > a {
+  font-size: calc(var(--site-rem) * 1.0625);
+  font-weight: 600;
+}
+#app-shell {
+  scroll-margin-top: 36px;
+}
+#app-shell > a {
+  display: inline-block;
+  line-height: 44px;
+}
+#packages {
+  margin-top: 40px;
+  padding-top: 24px;
+}
+#packages h2 {
+  margin-bottom: 26px;
+}
+.page footer {
+  padding-top: 24px;
+  border-top: 1px solid var(--site-rule);
+  line-height: 30px;
+}
+
+/* ---------- the names ---------- */
+
+.names {
+  grid-row: 3;
+  z-index: 1;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 12px var(--pad) 14px;
+}
+:is(.dark, [data-view='start'], [data-view='back']) .names {
+  border-top: 1px solid var(--site-rule);
+}
+.finder,
+.names-more,
+html:not([data-view]) .names .all {
+  display: none;
+}
+.names-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.names h2 {
+  font-size: calc(var(--site-rem) * 0.9375);
+}
+.names .all {
+  line-height: 44px;
+}
+.names dl > div {
+  display: grid;
+  grid-template-columns: calc(var(--site-rem) * 4.125) 1fr;
+}
+.names dt {
+  color: var(--site-ink-2);
+}
+.names dd {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -12px 0 -5px;
+}
+.names dl {
+  line-height: var(--row, calc(var(--site-rem) * 1.625));
+}
+.names dd a {
+  padding: 0 5px;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .names dd a:hover {
+    text-decoration: underline;
+  }
+}
+.names dd a[aria-current] {
+  background: var(--site-ink);
+  color: var(--site-paper);
+  font-weight: 500;
+}
+
+/* ---------- a laptop with a short window ---------- */
+
+@media (max-height: 820px) {
+  .leaf-head {
+    --head: 2.75;
+    min-height: 72px;
+    padding-top: 6px;
+  }
+  .names {
+    --row: calc(var(--site-rem) * 1.5);
+    padding-block: 8px;
+  }
+  html[data-view='part'] .spot {
+    padding-block: 0;
+  }
+}
+@media (max-height: 720px) {
+  .leaf-head {
+    --head: 2.125;
+    min-height: 50px;
+    padding-top: 4px;
+  }
+  .leaf-head p {
+    max-width: max-content;
+    font-size: calc(var(--site-rem) * 0.875);
+  }
+  .names {
+    padding-block: 6px;
+  }
+}
+
+/* ---------- a phone, a touch screen, or a window under 1144 px ---------- */
+
+@media (max-width: 1143px), (pointer: coarse) {
+  .fan {
+    --bar: 52px;
+    --finder: 50px;
+    --lips: clamp(128px, var(--site-rem) * 8, 24vh);
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .back {
+    display: none;
+  }
+
+  /* The front cover, lying down. */
+  .front {
+    position: static;
+    grid-row: 1;
+    width: auto;
+    flex-flow: row wrap;
+  }
+  .front > :is(a, h1) {
+    writing-mode: horizontal-tb;
+    rotate: none;
+  }
+  .site .brand {
+    order: 1;
+    margin: 0 auto 0 0;
+    padding: 0 0 0 20px;
+    line-height: var(--bar);
+    font-size: calc(var(--site-rem) * 1.125);
+  }
+  .front .cover-link {
+    order: 2;
+    width: auto;
+    padding: 0 14px;
+    line-height: var(--bar);
+    font-weight: 400;
+    text-decoration: underline;
+  }
+  .mode {
+    order: 3;
+    width: var(--bar);
+    height: var(--bar);
+  }
+  html[data-style] .front h1 {
+    order: 4;
+    position: static;
+    flex-basis: 100%;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0 20px 12px;
+    clip-path: none;
+    line-height: 1.4;
+    font-size: calc(var(--site-rem) * 0.9375);
+    color: inherit;
+    white-space: normal;
+  }
+  /* Only the home has room for it. The panel of names covers its place. */
+  html[data-view] .front h1,
+  .fan:has(.names[data-open]) .front h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* The strips, as a row of lips. Where they do not all fit, the width always leaves one cut. */
+  .strips {
+    --strip: max(44px, 100vw / 7.6);
+    position: relative;
+    grid-row: 3;
+    inset: auto;
+    align-items: flex-end;
+    height: var(--lips);
+    overflow: auto hidden;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: calc(var(--strip) * 0.3);
+  }
+  .strip {
+    height: calc(var(--lips) - 14px);
+    margin: 0 !important;
+    scroll-snap-align: start;
+  }
+  .strip-name {
+    height: 100%;
+    padding: 10px 0 24px;
+    font-size: calc(var(--site-rem) * 1.03125 * var(--strip-size));
+  }
+  .strip .strip-mark,
+  .strip:hover .strip-mark {
+    top: 10px;
+    left: calc(50% - 12px);
+    width: 24px;
+    height: 8px;
+  }
+  .strip[aria-checked='true'] .strip-name {
+    height: calc(100% - 14px);
+    min-height: 0;
+    padding: 10px 0 8px;
+  }
+  .strip[aria-checked='true'] .strip-mark {
+    left: 0;
+    width: 100%;
+    height: 14px;
+    top: 0;
+  }
+  .strips > .cover-link {
+    display: block;
+    flex: none;
+    width: var(--strip);
+    height: calc(var(--lips) - 14px);
+    padding: 10px 0;
+    border-left: 1px solid var(--site-rule);
+    line-height: calc(var(--strip) - 1px);
+    scroll-snap-align: start;
+  }
+
+  .leaf {
+    --pad: max(20px, (100cqw - 760px) / 2);
+    position: relative;
+    grid-row: 2;
+    inset: auto;
+    width: auto;
+    min-height: 0;
+    border: 0;
+  }
+  .leaf-head {
+    --head: 2.75;
+    column-gap: 20px;
+    min-height: 96px;
+    padding: 8px var(--pad) 4px;
+  }
+  .leaf-head p {
+    max-width: 30ch;
+    font-size: calc(var(--site-rem) * 0.875);
+    line-height: 1.35;
+  }
+  .spot {
+    padding-block: 32px;
+  }
+  html[data-view='part'] .spot {
+    padding-block: 8px;
+  }
+  .page {
+    padding-top: 26px;
+  }
+  .page h2 {
+    font-size: calc(var(--site-rem) * 2.125);
+  }
+  .page :is(article > a, footer a) {
+    display: inline-block;
+    margin-block: -8px;
+    line-height: 44px;
+  }
+  .page footer {
+    line-height: 44px;
+  }
+
+  .names,
+  .names[data-open] {
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+  }
+  .finder {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: var(--finder);
+    padding: 0 var(--pad);
+    font-size: var(--site-rem);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .finder svg {
+    width: 18px;
+    height: 18px;
+    transition: rotate var(--site-t);
+  }
+  .finder[aria-expanded='true'] svg {
+    rotate: 180deg;
+  }
+  .names-panel {
+    display: none;
+    position: absolute;
+    inset: 0 0 var(--finder);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    background: var(--site-paper);
+  }
+  .names[data-open] .names-panel {
+    display: grid;
+  }
+  .names-head {
+    min-height: 0;
+    padding: 0 var(--pad);
+  }
+  .names-head h2 {
+    display: none;
+  }
+  .names dl {
+    --row: 44px;
+    overflow-y: auto;
+    padding: 6px var(--pad);
+    border-top: 1px solid var(--site-rule);
+    font-size: var(--site-rem);
+  }
+  .names dl > div {
+    grid-template-columns: calc(var(--site-rem) * 4.5) 1fr;
+  }
+  .names dd {
+    margin-left: -8px;
+  }
+  .names dd a {
+    padding: 0 8px;
+  }
+  .names-more {
+    display: flex;
+    gap: 28px;
+    padding: 0 var(--pad);
+    border-top: 1px solid var(--site-rule);
+    font-weight: 500;
+    line-height: 48px;
+  }
+}
+/* 7.6, 10.6, 14.6 and 19.6 lips to a row, each of 44 px or more; from 1100 px all of them fit, with the two covers. */
+@media (min-width: 480px) and (max-width: 1143px), (min-width: 480px) and (pointer: coarse) {
+  .strips {
+    --strip: calc(100vw / 10.6);
+  }
+}
+@media (min-width: 660px) and (max-width: 1143px), (min-width: 660px) and (pointer: coarse) {
+  .strips {
+    --strip: calc(100vw / 14.6);
+  }
+}
+@media (min-width: 900px) and (max-width: 1143px), (min-width: 900px) and (pointer: coarse) {
+  .strips {
+    --strip: calc(100vw / 19.6);
+  }
+}
+@media (min-width: 1100px) and (max-width: 1143px), (min-width: 1100px) and (pointer: coarse) {
+  .strips {
+    --strip: calc(100vw / (var(--strip-count) + 2));
+  }
+}
+@media (max-height: 740px) and (max-width: 1143px), (max-height: 740px) and (pointer: coarse) {
+  .fan {
+    --finder: 44px;
+    --lips: clamp(98px, var(--site-rem) * 6.125, 24vh);
+  }
+  .strip {
+    height: calc(var(--lips) - 10px);
+  }
+  .strip-name {
+    padding: 8px 0 14px;
+    font-size: calc(var(--site-rem) * 0.875 * var(--strip-size));
+  }
+  .strip .strip-mark,
+  .strip:hover .strip-mark {
+    top: 5px;
+    height: 6px;
+  }
+  .strip[aria-checked='true'] svg {
+    display: none;
+  }
+  .strips > .cover-link {
+    height: calc(var(--lips) - 10px);
+  }
+  .leaf-head {
+    min-height: 72px;
+  }
+  html[data-view='part'] .leaf-head {
+    --head: 2.125;
+    min-height: 50px;
+    padding-top: 0;
+  }
+  html[data-view='part'] .leaf-head p {
+    display: none;
+  }
+  html[data-view='part'] .spot {
+    padding-block: 0;
+  }
+}
+
+/* ---------- without JavaScript: everything, one under the other ---------- */
+
+@media (scripting: none) {
+  .page {
+    display: block;
+  }
+  .mode,
+  .finder {
+    display: none;
+  }
+}
