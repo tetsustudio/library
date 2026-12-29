@@ -7,6 +7,22 @@ export const GALLERY = new Set<string>(GALLERY_THEMES)
 export const STYLE_KEY = 'library-style'
 export const MODE_KEY = 'library-mode'
 
+// A browser can block storage, and then even touching localStorage throws. The site
+// keeps working: the choice lasts until the page is closed.
+export function readSaved(key: string, fallback: string) {
+  try {
+    return localStorage.getItem(key) || fallback
+  } catch {
+    return fallback
+  }
+}
+
+export function save(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {}
+}
+
 // Only gallery themes have a stylesheet of their own; the app styles come with the tokens.
 export const themeHref = (style: string) => (GALLERY.has(style) ? `/themes/${style}.css` : null)
 
@@ -32,18 +48,22 @@ export const fontsHref = (style: string) =>
 
 // Runs before paint so the page never flashes the default style.
 export const bootScript = `(() => {
-  try {
-    const style = localStorage.getItem('${STYLE_KEY}') || 'tetsu'
-    const mode = localStorage.getItem('${MODE_KEY}') || 'dark'
-    const root = document.documentElement
-    root.dataset.style = style
-    root.classList.toggle('dark', mode === 'dark')
-    if (${JSON.stringify(GALLERY_THEMES)}.includes(style)) {
-      const link = document.createElement('link')
-      link.id = 'theme-css'
-      link.rel = 'stylesheet'
-      link.href = '/themes/' + style + '.css'
-      document.head.appendChild(link)
+  const read = (key, fallback) => {
+    try {
+      return localStorage.getItem(key) || fallback
+    } catch {
+      return fallback
     }
-  } catch {}
+  }
+  const style = read('${STYLE_KEY}', 'tetsu')
+  const root = document.documentElement
+  root.dataset.style = style
+  root.classList.toggle('dark', read('${MODE_KEY}', 'dark') === 'dark')
+  if (${JSON.stringify(GALLERY_THEMES)}.includes(style)) {
+    const link = document.createElement('link')
+    link.id = 'theme-css'
+    link.rel = 'stylesheet'
+    link.href = '/themes/' + style + '.css'
+    document.head.appendChild(link)
+  }
 })()`

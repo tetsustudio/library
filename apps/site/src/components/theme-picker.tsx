@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { MoonIcon, SunIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ALL_STYLES, MODE_KEY, STYLE_KEY, fontsHref, themeHref } from '@/lib/styles'
+import { ALL_STYLES, MODE_KEY, STYLE_KEY, fontsHref, readSaved, save, themeHref } from '@/lib/styles'
 
 function apply(style: string, mode: string) {
   const root = document.documentElement
@@ -41,16 +41,17 @@ export function ThemePicker() {
   const [mode, setMode] = useState('dark')
 
   useEffect(() => {
-    setStyle(localStorage.getItem(STYLE_KEY) || 'tetsu')
-    setMode(localStorage.getItem(MODE_KEY) || 'dark')
-    loadStyleFonts(localStorage.getItem(STYLE_KEY) || 'tetsu')
+    const saved = readSaved(STYLE_KEY, 'tetsu')
+    setStyle(saved)
+    setMode(readSaved(MODE_KEY, 'dark'))
+    loadStyleFonts(saved)
   }, [])
 
   const choose = (next: string, nextMode = mode) => {
     setStyle(next)
     setMode(nextMode)
-    localStorage.setItem(STYLE_KEY, next)
-    localStorage.setItem(MODE_KEY, nextMode)
+    save(STYLE_KEY, next)
+    save(MODE_KEY, nextMode)
     apply(next, nextMode)
   }
 
