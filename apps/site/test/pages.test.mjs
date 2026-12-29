@@ -24,3 +24,7 @@ test('the shell demo does not promise that a style sets the shell', () => {
 test('the shell demo is titled with the name of the open entry, not its path', () => {
   assert.match(page('app-shell'), /<h1[^>]*>Home<\/h1>/)
 })
+
+test('every page declares an empty icon, so the browser does not ask for /favicon.ico', () => {
+  for (const name of ['index', 'app-shell', '_not-found']) assert.match(page(name), /<link rel="icon" href="data:,"\/>/, name)
+})

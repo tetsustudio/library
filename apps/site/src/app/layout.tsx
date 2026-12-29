@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   title: 'Tetsu library',
   description:
     `Components and design tokens for Tetsu Studio apps: a shadcn registry, the token contract with ${ALL_STYLES.length} styles, and packages for tables, reading and writing.`,
+  // There is no logo mark. An empty icon keeps the browser from asking for /favicon.ico.
+  icons: { icon: 'data:,' },
   metadataBase: new URL('https://library.tetsustudio.com'),
 }
 
