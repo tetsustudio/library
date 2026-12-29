@@ -2,15 +2,15 @@
 
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { CheckIcon } from 'lucide-react'
+import { arrowTo } from '@/lib/radio'
 import { reach } from '@/lib/reach'
 import { chooseStyle, useStyle } from '@/lib/style-store'
 import { ALL_STYLES } from '@/lib/styles'
 import { leaveCover } from '@/lib/view-store'
 
-const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
-
 // The 23 styles, always in the same place. Each strip is a radio button on the real ground of its style.
-// `children` follows the last strip on a phone, where there is no back cover.
+// `children` follows the last strip on a phone, where there is no back cover. In the shell demo there is no fan, and
+// they are a row of lips at any width.
 export function Strips({ children }: { children?: ReactNode }) {
   const { chosen } = useStyle()
   const row = useRef<HTMLDivElement>(null)
@@ -22,6 +22,18 @@ export function Strips({ children }: { children?: ReactNode }) {
     if (row.current) reach(row.current, calm ? 'instant' : 'smooth')
   }, [chosen])
 
+  // A sidebar that opens beside the row, or a phone that turns, can leave the chosen one out of it.
+  useEffect(() => {
+    const node = row.current!
+    let width = node.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (node.clientWidth !== width) reach(node, 'instant')
+      width = node.clientWidth
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
   // Also when it is the chosen one already: on a cover, pressing a strip goes back to the parts. It leaves first,
   // so that the style finds the list open and keeps the reader's place in it.
   function choose(id: string) {
@@ -30,10 +42,8 @@ export function Strips({ children }: { children?: ReactNode }) {
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    const step = STEP[event.key]
-    if (!step || event.altKey || event.ctrlKey || event.metaKey) return
-    event.preventDefault()
-    const next = ALL_STYLES.at((ALL_STYLES.indexOf(chosen) + step) % ALL_STYLES.length)!
+    const next = arrowTo(event, ALL_STYLES, chosen)
+    if (!next) return
     choose(next)
     row.current?.querySelector<HTMLElement>(`[data-strip="${next}"]`)?.focus({ preventScroll: true })
   }

@@ -5,7 +5,7 @@ import { ModeButton, ViewLink } from '@/components/frame-controls'
 import { LeafHead } from '@/components/leaf-head'
 import { Strips } from '@/components/strips'
 import { lostScript, viewScript } from '@/lib/parts'
-import { reach } from '@/lib/reach'
+import { stripScript } from '@/lib/reach'
 import { ALL_STYLES } from '@/lib/styles'
 
 const ABOUT = Object.fromEntries(
@@ -14,20 +14,14 @@ const ABOUT = Object.fromEntries(
 
 // The server writes the default style and the home. This runs right after the strips, the head and the names, and
 // marks in them the saved style and the open view before the first paint. React does the same when it starts.
-const markScript = `(() => {
+const markScript = `${stripScript};(() => {
   const { style, anchor } = document.documentElement.dataset
-  for (const strip of document.querySelectorAll('.strip')) {
-    const chosen = strip.dataset.strip === style
-    strip.setAttribute('aria-checked', chosen)
-    strip.tabIndex = chosen ? 0 : -1
-  }
   const name = document.querySelector('[data-style-name]')
   if (name) {
     name.textContent = style
     document.querySelector('[data-style-about]').textContent = ${JSON.stringify(ABOUT)}[style]
   }
   if (anchor) for (const link of document.querySelectorAll('a[href="/#' + anchor + '"]')) link.setAttribute('aria-current', 'page')
-  ;(${reach})(document.querySelector('.strips'), 'instant')
 })()`
 
 // The window is a fan: the front cover, the strips of the styles and the back cover, with one leaf open among them.

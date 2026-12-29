@@ -214,9 +214,9 @@ test('/app-shell and back: by its link, and with Back', async (t) => {
 test('/app-shell keeps its controls and shares the style and the mode with the library', async (t) => {
   const page = await open(t, { path: '/app-shell' })
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains('dark')), false, 'the first visit is light')
-  await page.getByRole('combobox').last().selectOption('papel')
+  await strip(page, 'papel').click()
   await worn(page, 'papel')
-  await page.getByRole('combobox').first().selectOption('topnav')
+  await page.getByRole('radio', { name: 'topnav' }).click()
   await page.goto(BASE, { waitUntil: 'networkidle' })
   assert.equal(await strip(page, 'papel').getAttribute('aria-checked'), 'true')
 })

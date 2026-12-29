@@ -12,7 +12,7 @@ Tick a slice only after its checks were seen passing, and write its commits next
 - [x] s3 Foundation: frame tokens, fonts, covers, strips, phone lips, views by address. Commit "feat(site): show the library as a fan of styles". Evidence: 56 of 56 browser checks twice, 33 of 33 site tests; see Log
 - [x] s4 All parts, one part and the finder. Commit "feat(site): find, open and copy each part". Evidence: the 29 parts open by every name and copy their exact command, 84 of 84 browser checks and 37 of 37 site tests; see Log
 - [x] s5 Start, App shell and Packages covers, and Not found. Commit "feat(site): open the covers and give lost addresses a page". Evidence: every line of the three covers copies its exact text, an unknown address answers 404 inside the fan, 111 of 111 browser checks and 38 of 38 site tests; see Log
-- [ ] s6 Shell demo
+- [x] s6 Shell demo. Commit "feat(site): show the shells with content and the pickers in the page". Evidence: in the seven shells every entry opens and "Acme" is whole at eight sizes, 133 of 133 browser checks and 38 of 38 site tests; see Log
 - [ ] s7 Remove the old shell, full checks and defect report
 
 ## Faults
@@ -40,8 +40,8 @@ Paths are relative to `apps/site/src/`.
 | F16 | Copy buttons are 16 px and do not say what they copy | `components/copy-command.tsx:11-14` | s4, s5 | fixed (s4 the parts, s5 the covers) |
 | F17 | Not found is Next.js's own page, without a way back | no `app/not-found.tsx` | s5 | fixed (s5) |
 | F18 | Footer links look like plain text | `app/page.tsx:105-108` | s5 | fixed (s5) |
-| F19 | The shell demo is empty, so shells cannot be compared | `app/app-shell/page.tsx:89-98` | s6 | open |
-| F20 | On a phone the demo's lists squeeze "Acme" to "Ac..." | `app/app-shell/page.tsx:68-86` | s6 | open |
+| F19 | The shell demo is empty, so shells cannot be compared | `app/app-shell/page.tsx:89-98` | s6 | fixed (s6) |
+| F20 | On a phone the demo's lists squeeze "Acme" to "Ac..." | `app/app-shell/page.tsx:68-86` | s6 | fixed (s6) |
 
 Reported, not fixed (DSN-71): contrast inside parts, the almost invisible `skeleton`, the 1.38:1 outlines of the default style,
 and the calendar's `h2`. They live in `packages/` or `registry/`.
@@ -62,9 +62,11 @@ Run `node test/browser/measure.mjs` in `apps/site` on a production build. Median
 | s4, the parts | `/app-shell` | 485 KB in 18 requests (scripts 228, fonts 227) | 0.77 s (0.76 to 0.78) |
 | s5, the covers | `/` | 654 KB in 41 requests (scripts 314, fonts 294) | 0.86 s (0.85 to 0.87) |
 | s5, the covers | `/app-shell` | 496 KB in 21 requests (scripts 237, fonts 227) | 0.76 s (0.76 to 0.77) |
+| s6, the shell demo | `/` | 655 KB in 41 requests (scripts 315, fonts 294) | 0.92 s (0.87 to 1.01) |
+| s6, the shell demo | `/app-shell` | 571 KB in 41 requests (scripts 243, fonts 294) | 0.78 s (0.76 to 0.85) |
 
 s3 makes more requests on `/`: the 20 small font files of the strips, one per family. The page still weighs 8 % less,
-because only Golos Text and Inter are preloaded now, and it paints sooner.
+because only Golos Text and Inter are preloaded now, and it paints sooner. s6 brings the same 20 files to `/app-shell`, which weighs 6 % less than before the redesign.
 
 The limits of 15 % are then 807 KB and 1.20 s for `/`, and 702 KB and 1.07 s for `/app-shell`. The machine was busy with other builds, so repeat a slow result before explaining it.
 
@@ -190,3 +192,24 @@ For the next slices:
 
 - Links to a view are now `/#calendar`, not `#calendar`, so they also work outside of `/`. `goTo` loads the page when it is not on `/`.
 - `viewOf` only speaks of `/`. Any other address with this frame is `LOST`. The shell demo does not use the view store: if s6 does, look at `atHome`.
+
+### s6, 2026-12-29
+
+- `src/components/shell-demo.tsx` is the sample app with the band, `app/app-shell/page.tsx` only gives it a title and the script before paint, and
+  `samples.tsx` has the four demos that are now in two places. `theme-picker.tsx` is gone. `frame.css` starts from the row of lips, and the strips of
+  the laptop are the exception, so the fan on a phone and the band at any width share the same rules. The band measures itself, not the window.
+- F19 and F20 are in the captures of `before/` (`app-shell-*`), taken before any change.
+- Some shells put the content in another place of the tree, and React builds the band again there. The picker gives the focus back to the chosen shell;
+  the content goes back to its top.
+- A sidebar that opens beside the lips, or a phone that turns, could leave the chosen one out of sight. The strips now look at their own width, also on `/`.
+- `test/browser/shell.test.mjs`: the seven shells with every entry, "More", the menus and the sidebar button; a style and a shell never change each other;
+  a reload opens in `docked` with the saved style and mode; one Tab stop each, with a ring; the end of the content over the `dock` bar; text at 200 %.
+- Screenshots compared by eye with `shell-docked`, `shell-dock` and `shell-topnav-dark` at both sizes. The band is the same. The rows of the table and the
+  space over the bars are smaller, because they are the real parts. In `consola` the header of the block is 49 px and not 56 px.
+- Typecheck and tests of the whole repo pass, and so does the site build. Nothing changed in `packages/` or `registry/`.
+
+Tests changed: in `test/browser/frame.test.mjs`, the check of the controls of `/app-shell` presses the radio buttons instead of the two lists.
+
+To report, not fixed: `recto`, `consola` and `escritorio` make the header and the sidebar of the block smaller, so the band goes up by 3.5 to 7 px, and its lips
+move up to 2 px sideways in `docked`, when one of them is chosen (measured in `recto` and `consola`). The block sizes them in `rem` and is not edited. The menu
+button of the block is 36 px on a phone.

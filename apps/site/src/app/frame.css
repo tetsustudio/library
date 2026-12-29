@@ -63,12 +63,13 @@ html[data-style] .site :is(h1, h2, h3) {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.when-light,
+.dark .when-dark {
+  display: contents;
+}
 .when-dark,
 .dark .when-light {
   display: none;
-}
-.dark .when-dark {
-  display: contents;
 }
 
 /* ---------- the fan, on a laptop ---------- */
@@ -158,12 +159,6 @@ html[data-style] .front h1 {
   height: 56px;
   cursor: pointer;
 }
-.mode > .when-light {
-  display: contents;
-}
-.dark .mode > .when-light {
-  display: none;
-}
 .mode svg {
   width: 20px;
   height: 20px;
@@ -195,31 +190,33 @@ html[data-style] .front h1 {
 
 /* ---------- the strips: always in the same place, on the ground of their style (strips.css) ---------- */
 
+/* A row of lips: on a phone, and in the shell demo at any width. `--row` is the width of the row and `--across` how
+   many lips it shows, each of 44 px or more. Where they do not all fit, the last one is cut. */
 .strips {
-  position: absolute;
-  inset: 0 var(--cover);
+  --strip: max(44px, var(--row) / var(--across));
+  position: relative;
   display: flex;
-}
-.strips > .cover-link {
-  display: none;
+  align-items: flex-end;
+  height: var(--lips);
+  overflow: auto hidden;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: calc(var(--strip) * 0.3);
 }
 .strip {
   position: relative;
   flex: none;
   width: var(--strip);
-  height: calc(100% - 20px);
-  margin-top: 20px;
+  height: calc(var(--lips) - 14px);
   overflow: hidden;
   border-left: 1px solid color-mix(in srgb, var(--strip-ink) 16%, var(--strip-ground));
   background: var(--strip-ground);
   color: var(--strip-ink);
   cursor: pointer;
+  scroll-snap-align: start;
   transition:
     height var(--site-t),
     margin var(--site-t);
-}
-.strip:nth-child(11) {
-  margin-right: var(--open);
 }
 .strip:focus-visible {
   outline: 3px solid currentColor;
@@ -230,13 +227,13 @@ html[data-style] .front h1 {
   inset: auto 0 0;
   display: flex;
   align-items: center;
-  height: 260px;
-  padding: 20px 0;
+  height: 100%;
+  padding: 10px 0 24px;
   writing-mode: vertical-rl;
   rotate: 180deg;
   white-space: nowrap;
   font-family: var(--strip-font);
-  font-size: calc(var(--site-rem) * 1.1875 * var(--strip-size));
+  font-size: calc(var(--site-rem) * 1.03125 * var(--strip-size));
   font-weight: var(--strip-weight);
   line-height: 1;
 }
@@ -250,36 +247,34 @@ html[data-style] .front h1 {
 }
 .strip-mark {
   position: absolute;
-  top: 20px;
-  left: calc(50% - 6px);
-  width: 12px;
-  height: 52px;
+  top: 10px;
+  left: calc(50% - 12px);
+  width: 24px;
+  height: 8px;
   border-radius: var(--strip-corner);
   background: var(--strip-accent);
   transition: height var(--site-t);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .strip:hover .strip-mark {
-    height: 104px;
+    height: 16px;
   }
 }
 /* Told apart without color: full height, a band across the top, the name in an inverted block and a check. */
 .strip[aria-checked='true'] {
   height: 100%;
-  margin-top: 0;
 }
 .strip[aria-checked='true'] .strip-mark {
   top: 0;
   left: 0;
   width: 100%;
-  height: 20px;
+  height: 14px;
   border-radius: 0;
 }
 .strip[aria-checked='true'] .strip-name {
-  height: auto;
-  min-height: 132px;
+  height: calc(100% - 14px);
   gap: 12px;
-  padding-bottom: 10px;
+  padding: 10px 0 8px;
   background: var(--strip-ink);
   color: var(--strip-ground);
 }
@@ -287,6 +282,67 @@ html[data-style] .front h1 {
   display: block;
   margin-block: 0;
   margin-inline-start: auto;
+}
+.strips > .cover-link {
+  flex: none;
+  width: var(--strip);
+  height: calc(var(--lips) - 14px);
+  padding: 10px 0;
+  border-left: 1px solid var(--site-rule);
+  line-height: calc(var(--strip) - 1px);
+  scroll-snap-align: start;
+}
+
+/* On a laptop the lips of the fan are strips as high as the window, on both sides of the open leaf. */
+@media not ((max-width: 1143px) or (pointer: coarse)) {
+  .fan .strips {
+    /* The width of .fan. */
+    --strip: inherit;
+    position: absolute;
+    inset: 0 var(--cover);
+    align-items: stretch;
+    height: auto;
+    overflow: visible;
+  }
+  .strips > .cover-link {
+    display: none;
+  }
+  .fan .strip {
+    height: calc(100% - 20px);
+    margin-top: 20px;
+  }
+  .fan .strip:nth-child(11) {
+    margin-right: var(--open);
+  }
+  .fan .strip-name {
+    height: 260px;
+    padding: 20px 0;
+    font-size: calc(var(--site-rem) * 1.1875 * var(--strip-size));
+  }
+  .fan .strip-mark {
+    top: 20px;
+    left: calc(50% - 6px);
+    width: 12px;
+    height: 52px;
+  }
+  .fan .strip:hover .strip-mark {
+    height: 104px;
+  }
+  .fan .strip[aria-checked='true'] {
+    height: 100%;
+    margin-top: 0;
+  }
+  .fan .strip[aria-checked='true'] .strip-mark {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 20px;
+  }
+  .fan .strip[aria-checked='true'] .strip-name {
+    height: auto;
+    min-height: 132px;
+    padding: 20px 0 10px;
+  }
 }
 
 /* ---------- the open leaf ---------- */
@@ -863,6 +919,8 @@ html:not([data-view]) .names .all {
     --bar: 52px;
     --finder: 50px;
     --lips: clamp(128px, var(--site-rem) * 8, 24vh);
+    --row: 100vw;
+    --across: 7.6;
     display: grid;
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   }
@@ -926,56 +984,8 @@ html:not([data-view]) .names .all {
     clip-path: inset(50%);
   }
 
-  /* The strips, as a row of lips. Where they do not all fit, the width always leaves one cut. */
   .strips {
-    --strip: max(44px, 100vw / 7.6);
-    position: relative;
     grid-row: 3;
-    inset: auto;
-    align-items: flex-end;
-    height: var(--lips);
-    overflow: auto hidden;
-    scrollbar-width: none;
-    scroll-snap-type: x proximity;
-    scroll-padding-left: calc(var(--strip) * 0.3);
-  }
-  .strip {
-    height: calc(var(--lips) - 14px);
-    margin: 0 !important;
-    scroll-snap-align: start;
-  }
-  .strip-name {
-    height: 100%;
-    padding: 10px 0 24px;
-    font-size: calc(var(--site-rem) * 1.03125 * var(--strip-size));
-  }
-  .strip .strip-mark,
-  .strip:hover .strip-mark {
-    top: 10px;
-    left: calc(50% - 12px);
-    width: 24px;
-    height: 8px;
-  }
-  .strip[aria-checked='true'] .strip-name {
-    height: calc(100% - 14px);
-    min-height: 0;
-    padding: 10px 0 8px;
-  }
-  .strip[aria-checked='true'] .strip-mark {
-    left: 0;
-    width: 100%;
-    height: 14px;
-    top: 0;
-  }
-  .strips > .cover-link {
-    display: block;
-    flex: none;
-    width: var(--strip);
-    height: calc(var(--lips) - 14px);
-    padding: 10px 0;
-    border-left: 1px solid var(--site-rule);
-    line-height: calc(var(--strip) - 1px);
-    scroll-snap-align: start;
   }
 
   .leaf {
@@ -1172,25 +1182,25 @@ html:not([data-view]) .names .all {
     line-height: 48px;
   }
 }
-/* 7.6, 10.6, 14.6 and 19.6 lips to a row, each of 44 px or more; from 1100 px all of them fit, with the two covers. */
+/* From 1100 px all of them fit, with the two covers. */
 @media (min-width: 480px) and (max-width: 1143px), (min-width: 480px) and (pointer: coarse) {
-  .strips {
-    --strip: calc(100vw / 10.6);
+  .fan {
+    --across: 10.6;
   }
 }
 @media (min-width: 660px) and (max-width: 1143px), (min-width: 660px) and (pointer: coarse) {
-  .strips {
-    --strip: calc(100vw / 14.6);
+  .fan {
+    --across: 14.6;
   }
 }
 @media (min-width: 900px) and (max-width: 1143px), (min-width: 900px) and (pointer: coarse) {
-  .strips {
-    --strip: calc(100vw / 19.6);
+  .fan {
+    --across: 19.6;
   }
 }
 @media (min-width: 1100px) and (max-width: 1143px), (min-width: 1100px) and (pointer: coarse) {
-  .strips {
-    --strip: calc(100vw / (var(--strip-count) + 2));
+  .fan {
+    --across: calc(var(--strip-count) + 2);
   }
 }
 @media (max-height: 740px) and (max-width: 1143px), (max-height: 740px) and (pointer: coarse) {
@@ -1205,8 +1215,7 @@ html:not([data-view]) .names .all {
     padding: 8px 0 14px;
     font-size: calc(var(--site-rem) * 0.875 * var(--strip-size));
   }
-  .strip .strip-mark,
-  .strip:hover .strip-mark {
+  .strip:not([aria-checked='true']) .strip-mark {
     top: 5px;
     height: 6px;
   }
@@ -1234,6 +1243,113 @@ html:not([data-view]) .names .all {
     --top: 4px;
     --above: 0px;
     --below: 8px;
+  }
+}
+
+/* ---------- the shell demo: the band of the site, first thing in the content of the sample app ---------- */
+
+/* It measures itself and not the window: beside a sidebar it is narrower. */
+.band {
+  --lips: max(128px, var(--site-rem) * 8);
+  --row: 100cqw;
+  --across: 7.6;
+  container-type: inline-size;
+}
+.band-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 24px;
+}
+.band-row > a {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  line-height: 56px;
+}
+.shells {
+  display: flex;
+  flex-wrap: wrap;
+}
+.shells button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  width: 74px;
+  min-width: min-content;
+  min-height: 64px;
+  /* Large text does not run into the next name. */
+  padding-inline: 3px;
+  font-size: calc(var(--site-rem) * 0.875);
+  line-height: 1.2;
+  cursor: pointer;
+}
+.shells svg {
+  width: 34px;
+  height: 24px;
+}
+@media (hover: hover) {
+  .shells button:hover {
+    background: var(--site-rule);
+  }
+}
+.shells [aria-checked='true'],
+.shells [aria-checked='true']:hover {
+  background: var(--site-ink);
+  color: var(--site-paper);
+  font-weight: 500;
+}
+@media (max-height: 740px) and (max-width: 1143px), (max-height: 740px) and (pointer: coarse) {
+  .band {
+    --lips: max(98px, var(--site-rem) * 6.125);
+  }
+}
+@container (max-width: 719px) {
+  .band-row {
+    padding: 0;
+  }
+  .band-row > a {
+    margin: 0;
+    padding-inline: 20px;
+    line-height: 48px;
+  }
+  .shells {
+    width: 100%;
+  }
+  .shells button {
+    flex: 1 0 44px;
+    min-height: 58px;
+    font-size: calc(var(--site-rem) * 0.75);
+  }
+  .shells svg {
+    width: 30px;
+    height: 21px;
+  }
+}
+@container (max-width: 334px) {
+  .strips {
+    --across: 6.6;
+  }
+}
+@container (min-width: 480px) {
+  .strips {
+    --across: 10.6;
+  }
+}
+@container (min-width: 660px) {
+  .strips {
+    --across: 14.6;
+  }
+}
+@container (min-width: 900px) {
+  .strips {
+    --across: 19.6;
+  }
+}
+@container (min-width: 1012px) {
+  .strips {
+    --across: var(--strip-count);
   }
 }
 

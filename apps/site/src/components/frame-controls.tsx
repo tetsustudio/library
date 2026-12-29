@@ -28,10 +28,11 @@ export function ViewLink({ to, onOpen, ...props }: ViewLinkProps) {
   )
 }
 
-// Both names and both icons are in the page and the mode shows one, so it is right before React starts.
-export function ModeButton() {
+// What the button of the mode says. Both names and both icons are in the page and the mode shows one, so it is
+// right before React starts.
+export function ModeFace() {
   return (
-    <button type="button" className="mode" onClick={toggleMode}>
+    <>
       <span className="when-light">
         <MoonIcon aria-hidden />
         <span className="unseen">Switch to dark mode</span>
@@ -40,6 +41,14 @@ export function ModeButton() {
         <SunIcon aria-hidden />
         <span className="unseen">Switch to light mode</span>
       </span>
+    </>
+  )
+}
+
+export function ModeButton() {
+  return (
+    <button type="button" className="mode" onClick={toggleMode}>
+      <ModeFace />
     </button>
   )
 }

@@ -5,9 +5,7 @@ import { CopyIcon, MailIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
-import { Meter, MeterLabel, MeterTrack, MeterIndicator, MeterValue } from '@/components/ui/meter'
 import { NumberField } from '@/components/ui/number-field'
-import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from '@/components/ui/progress'
 import { Radio, RadioGroup } from '@/components/ui/radio-group'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs'
 import { Toggle, ToggleGroup } from '@/components/ui/toggle-group'
@@ -52,14 +50,13 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { SkeletonText } from '@/components/ui/skeleton-text'
 import { Switch } from '@/components/ui/switch'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Needs, Part } from './part'
+import { MeterSample, ProgressSample, SkeletonSample, TableSample } from './samples'
 
 const SERVICES = [
   { value: 'storage', label: 'Storage' },
@@ -341,57 +338,19 @@ export function Showcase({ needs }: { needs: Record<string, string> }) {
       </Part>
 
       <Part name="table">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Service</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Latency</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow>
-              <TableCell>storage</TableCell>
-              <TableCell>Healthy</TableCell>
-              <TableCell className="text-right font-mono">42 ms</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>mail</TableCell>
-              <TableCell>Degraded</TableCell>
-              <TableCell className="text-right font-mono">310 ms</TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
+        <TableSample />
       </Part>
 
       <Part name="progress">
-        <Progress value={60} className="max-w-sm">
-          <ProgressLabel>Daily completion</ProgressLabel>
-          <ProgressValue />
-          <ProgressTrack>
-            <ProgressIndicator />
-          </ProgressTrack>
-        </Progress>
+        <ProgressSample className="max-w-sm" />
       </Part>
 
       <Part name="meter">
-        <Meter value={3} min={0} max={8} className="max-w-sm">
-          <MeterLabel>Glasses of water</MeterLabel>
-          <MeterValue />
-          <MeterTrack>
-            <MeterIndicator />
-          </MeterTrack>
-        </Meter>
+        <MeterSample className="max-w-sm" />
       </Part>
 
       <Part name="skeleton">
-        <div className="flex w-full max-w-sm items-center gap-3">
-          <Skeleton className="size-10 rounded-full" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-3 w-3/4" />
-            <Skeleton className="h-3 w-1/2" />
-          </div>
-        </div>
+        <SkeletonSample className="max-w-sm" />
       </Part>
 
       <Part name="skeleton-text">
