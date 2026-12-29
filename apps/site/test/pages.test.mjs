@@ -28,3 +28,11 @@ test('the shell demo is titled with the name of the open entry, not its path', (
 test('every page declares an empty icon, so the browser does not ask for /favicon.ico', () => {
   for (const name of ['index', 'app-shell', '_not-found']) assert.match(page(name), /<link rel="icon" href="data:,"\/>/, name)
 })
+
+test('there is a demo for each component of the registry, and for nothing else', () => {
+  const { items } = JSON.parse(readFileSync('registry.json', 'utf8'))
+  const components = items.filter((item) => item.type === 'registry:ui').map((item) => item.name)
+  const demos = [...page('index').matchAll(/<section id="([^"]+)"/g)].map(([, name]) => name)
+  assert.ok(components.length > 0)
+  assert.deepEqual(demos.toSorted(), components.toSorted())
+})

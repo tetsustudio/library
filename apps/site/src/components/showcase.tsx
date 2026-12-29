@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { MailIcon, SearchIcon } from 'lucide-react'
+import { CopyIcon, MailIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
@@ -12,6 +12,7 @@ import { Radio, RadioGroup } from '@/components/ui/radio-group'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs'
 import { Toggle, ToggleGroup } from '@/components/ui/toggle-group'
 import { Calendar } from '@/components/ui/calendar'
+import { Combobox } from '@/components/ui/combobox'
 import {
   Command,
   CommandEmpty,
@@ -20,6 +21,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
@@ -31,6 +33,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
+import { LabeledSwitch } from '@/components/ui/labeled-switch'
 import {
   Pagination,
   PaginationContent,
@@ -50,11 +53,21 @@ import {
 } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { SkeletonText } from '@/components/ui/skeleton-text'
 import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { CopyCommand } from './copy-command'
+
+const SERVICES = [
+  { value: 'storage', label: 'Storage' },
+  { value: 'mail', label: 'Mail' },
+  { value: 'payments', label: 'Payments' },
+  { value: 'notifications', label: 'Notifications' },
+  { value: 'speech', label: 'Speech' },
+]
 
 function Item({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -75,6 +88,9 @@ export function Showcase() {
   const [role, setRole] = useState('editor')
   const [open, setOpen] = useState(false)
   const [notify, setNotify] = useState(true)
+  const [published, setPublished] = useState(true)
+  const [service, setService] = useState('')
+  const [due, setDue] = useState('')
 
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -121,6 +137,15 @@ export function Showcase() {
           <Switch id="demo-switch" checked={notify} onCheckedChange={setNotify} />
           <Label htmlFor="demo-switch">Email me when something changes</Label>
         </div>
+      </Item>
+
+      <Item name="labeled-switch">
+        <LabeledSwitch
+          name="Publish the article"
+          label={{ on: 'Published', off: 'Draft' }}
+          checked={published}
+          onChange={setPublished}
+        />
       </Item>
 
       <Item name="checkbox">
@@ -228,6 +253,18 @@ export function Showcase() {
         </Select>
       </Item>
 
+      <Item name="combobox">
+        <div className="w-full max-w-xs">
+          <Combobox
+            label="Service"
+            placeholder="Find a service"
+            options={SERVICES}
+            value={service}
+            onChange={setService}
+          />
+        </div>
+      </Item>
+
       <Item name="popover">
         <Popover>
           <PopoverTrigger render={<Button variant="outline" />}>Show details</PopoverTrigger>
@@ -238,6 +275,21 @@ export function Showcase() {
             </PopoverHeader>
           </PopoverContent>
         </Popover>
+      </Item>
+
+      <Item name="tooltip">
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="outline" size="icon" />}>
+            <MailIcon />
+          </TooltipTrigger>
+          <TooltipContent>Send by email</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="outline" size="icon" />}>
+            <CopyIcon />
+          </TooltipTrigger>
+          <TooltipContent>Copy the link</TooltipContent>
+        </Tooltip>
       </Item>
 
       <Item name="dialog">
@@ -292,6 +344,10 @@ export function Showcase() {
 
       <Item name="calendar">
         <Calendar />
+      </Item>
+
+      <Item name="date-picker">
+        <DatePicker placeholder="Due date" value={due} onChange={setDue} className="max-w-xs" />
       </Item>
 
       <Item name="table">
@@ -349,6 +405,12 @@ export function Showcase() {
             <Skeleton className="h-3 w-3/4" />
             <Skeleton className="h-3 w-1/2" />
           </div>
+        </div>
+      </Item>
+
+      <Item name="skeleton-text">
+        <div className="w-full max-w-sm">
+          <SkeletonText lines={3} />
         </div>
       </Item>
 
