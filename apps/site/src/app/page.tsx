@@ -6,7 +6,7 @@ import { ALL_STYLES } from '@/lib/styles'
 const PACKAGES = [
   {
     name: '@tetsustudio/tokens',
-    what: 'The CSS variable contract, 14 styles with light and dark palettes, Tailwind v4 mapping and a theme validator.',
+    what: `The CSS variable contract, ${ALL_STYLES.length} styles with light and dark palettes, Tailwind v4 mapping and a theme validator.`,
   },
   {
     name: '@tetsustudio/data-grid',

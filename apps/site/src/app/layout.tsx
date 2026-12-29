@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Archivo, Archivo_Black, Fredoka, Inter, JetBrains_Mono, Newsreader, Nunito } from 'next/font/google'
 import { Toaster } from '@/components/ui/toast'
-import { bootScript } from '@/lib/styles'
+import { ALL_STYLES, bootScript } from '@/lib/styles'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
@@ -15,7 +15,7 @@ const fredoka = Fredoka({ subsets: ['latin'], variable: '--font-fredoka' })
 export const metadata: Metadata = {
   title: 'Tetsu library',
   description:
-    'Components and design tokens for Tetsu Studio apps: a shadcn registry, the token contract with 14 styles, and packages for tables, reading and writing.',
+    `Components and design tokens for Tetsu Studio apps: a shadcn registry, the token contract with ${ALL_STYLES.length} styles, and packages for tables, reading and writing.`,
   metadataBase: new URL('https://library.tetsustudio.com'),
 }
 
