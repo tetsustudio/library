@@ -1,0 +1,109 @@
+# Progress: library.tetsustudio.com redesign
+
+Rules: [design-brief.md](design-brief.md). Mockup: `approved/index.html` and `approved/shots/` (on disk, never committed).
+
+Before a slice, read `git log`, `git status` and this file: the previous run may have finished part of it.
+Tick a slice only after its checks were seen passing, and write its commits next to it.
+
+## Slices
+
+- [x] s1 Fixes that ship alone: loading and text (F1 to F7). Commits 6871caa, 71a9b33, 2087f74, b3b4804, 8be63c9, a4c936c, c837729. Evidence: 23 styles on both routes in a production build, no failed request; see Log
+- [x] s2 Fixes that ship alone: parts, packages, copy and phone width (F8 to F11), base measurements, docs commit. Commits a88de9b, 3d32d34, 154fb62, eb61282, 3872278 and the docs commit. Evidence: 15 of 15 browser checks, 22 of 22 site tests; see Log
+- [ ] s3 Foundation: frame tokens, fonts, covers, strips, phone lips, views by address
+- [ ] s4 All parts, one part and the finder
+- [ ] s5 Start, App shell and Packages covers, and Not found
+- [ ] s6 Shell demo
+- [ ] s7 Remove the old shell, full checks and defect report
+
+## Faults
+
+State is one of: open, fixed (commit), not reproduced, pending (reason). Reproduce first, with a failing test when it can be deterministic.
+Paths are relative to `apps/site/src/`.
+
+| Id | Fault | Where | Slice | State |
+|---|---|---|---|---|
+| F1 | Nine styles ask for `/themes/<id>.css`, which does not exist (404) | `lib/styles.ts:21`, `components/theme-picker.tsx` | s1 | fixed (6871caa) |
+| F2 | `vidrio` never loads its fonts. Also check that the font requests bring the weights each style uses | `components/theme-picker.tsx:24-26` | s1 | fixed (71a9b33) |
+| F3 | "14 styles" in the tokens entry and in the page metadata; the list has 23 | `app/page.tsx:9`, `app/layout.tsx:18` | s1 | fixed (2087f74) |
+| F4 | The shell demo says a style also sets the shell; it does not | `app/app-shell/page.tsx:91-94` | s1 | fixed (b3b4804) |
+| F5 | The shell demo's title is the raw path, "home" | `app/app-shell/page.tsx:90` | s1 | fixed (8be63c9) |
+| F6 | Choosing a style fails when browser storage is blocked | `components/theme-picker.tsx:46` | s1 | fixed (c837729) |
+| F7 | `/favicon.ico` answers 404 on every visit | `app/layout.tsx` | s1 | fixed (a4c936c) |
+| F8 | Components is 628 px wide on a 390 px phone; buttons and dialogs fall outside | `components/showcase.tsx:80` | s2 | fixed (a88de9b) |
+| F9 | A failed copy says nothing | `components/copy-command.tsx:16` | s2 | fixed (3d32d34) |
+| F10 | Five components have no demo: `combobox`, `date-picker`, `labeled-switch`, `skeleton-text`, `tooltip` | `components/showcase.tsx` | s2 | fixed (154fb62) |
+| F11 | Two packages are not listed: `feedback-widget`, `wiki` | `app/page.tsx` | s2 | fixed (eb61282) |
+| F12 | The style picker scrolls away and shows only ids | `app/page.tsx:28-33` | s3 | open |
+| F13 | The home has no `main` landmark | `app/page.tsx:27` | s3 | open |
+| F14 | No index and no search | `app/page.tsx` | s4 | open |
+| F15 | 23 of 33 commands are cut before the component's name | `components/copy-command.tsx:10` | s4, s5 | open |
+| F16 | Copy buttons are 16 px and do not say what they copy | `components/copy-command.tsx:11-14` | s4, s5 | open |
+| F17 | Not found is Next.js's own page, without a way back | no `app/not-found.tsx` | s5 | open |
+| F18 | Footer links look like plain text | `app/page.tsx:105-108` | s5 | open |
+| F19 | The shell demo is empty, so shells cannot be compared | `app/app-shell/page.tsx:89-98` | s6 | open |
+| F20 | On a phone the demo's lists squeeze "Acme" to "Ac..." | `app/app-shell/page.tsx:68-86` | s6 | open |
+
+Reported, not fixed (DSN-71): contrast inside parts, the almost invisible `skeleton`, the 1.38:1 outlines of the default style,
+and the calendar's `h2`. They live in `packages/` or `registry/`.
+
+## Measurements
+
+Filled by s2 before the first redesign commit, then by s3 and s7 (DSN-82).
+
+Run `node test/browser/measure.mjs` in `apps/site` on a production build. Median of 5 first visits: 390x844, 1.6 Mbps, 150 ms, processor 4 times slower.
+
+| Commit | Route | Transfer | Largest paint |
+|---|---|---|---|
+| eb61282, before the redesign | `/` | 702 KB in 23 requests (scripts 309, fonts 358) | 1.04 s (1.03 to 1.12) |
+| eb61282, before the redesign | `/app-shell` | 610 KB in 21 requests (scripts 228, fonts 358) | 0.93 s (0.93 to 0.95) |
+
+The limits of 15 % are then 807 KB and 1.20 s for `/`, and 702 KB and 1.07 s for `/app-shell`. The machine was busy with other builds, so repeat a slow result before explaining it.
+
+## Log
+
+### Base, commit f2bdd55 (before any change)
+
+- `npm run build -w @tetsustudio/tokens`: passes. Site tests: 12 of 12. Site typecheck: passes. Site production build: passes, no warnings.
+- Browser, production build, 23 saved styles on `/` and `/app-shell`: 57 problems. The nine styles of F1 got a 404 on both routes.
+
+### s1, 2026-12-29
+
+Each fault was reproduced on the base build and with a test that failed before its fix (`test/styles.test.mjs`, `test/pages.test.mjs`).
+
+- F2 was wider than reported. Requests without a weight list brought only 400, so bold text was faked in `isla`, `lamina`, `dock`,
+  `mosaico`, `revista`, `zen` and `escritorio`. `riel` asked for "Ibm Plex Sans", which failed, so it had no font of its own.
+  `consola` needs no request: JetBrains Mono comes from the layout. The list is `STYLE_FONTS` in `src/lib/styles.ts`.
+- F6 was worse than reported: with storage blocked the whole page was replaced by an error, not only the picker.
+- After: 23 styles saved and picked, on both routes, with 0 failed requests and 0 console errors. `vidrio` shows Funnel Display and Funnel Sans.
+  With storage blocked, picking `papel`, light and `zen` works on both routes with a clean console.
+- Site tests 20 of 20 and site build pass; typecheck and tests of the whole repo pass. Nothing changed in `packages/` or `registry/`.
+
+For the next slices:
+
+- `test/pages.test.mjs` reads the HTML of the last `npm run build`. Build before running the tests, or they check an old page.
+- s6 changes the sentence of the shell demo to "Pick another one above"; the test only pins its second half.
+- `/favicon.ico` still answers 404 if someone opens it by hand. No page asks for it.
+- A saved style that no longer exists still leaves the page without a style (DSN-56). s3 should make it `tetsu`.
+- A screenshot taken right after `document.fonts.ready` can still show the fallback font. Wait a little before the shot.
+- To report, in `packages/tokens/themes`: `musgo` asks for Piazzolla up to weight 500 and `papel` for Newsreader up to 500, while titles and
+  strong text in the site use 600, so the browser fakes or lightens them.
+
+### s2, 2026-12-29
+
+Each fault was reproduced on the build of c837729 with the checks that are now in `test/browser/`: 14 of 15 failed, and the copy that works passed.
+The two coverage tests in `test/pages.test.mjs` failed before F10 and F11, naming the five components and the two packages.
+
+- F8: the page was 628 px wide at 390, as reported. The packages grid had the same fault waiting for a longer name, so it got the same fix.
+- F9: the old button also left the error of the clipboard uncaught (seen in the code, not in a console). The note also appears without `navigator.clipboard`, as in a page without https.
+- F10: the two buttons of `tooltip` have no `aria-label`; the component names them, and the check reads that name. They do nothing when pressed.
+- After: no sideways scroll and a clean console on both routes in the 23 styles at 390x844 and 360x740, and in `tetsu` at 390x664, 1280x720 and 1366x657.
+- Typecheck and tests of the whole repo pass, and so does the site build. The repo has no lint script. Nothing changed in `packages/` or `registry/`.
+
+For the next slices:
+
+- `npm run build && npm run test:browser` starts and stops its own server on port 3600 and stops if the port is taken. `PORT` and `CHROME` change the defaults.
+  It is run by hand; CI does not run it. `test/browser/site.mjs` opens the site for new checks and for screenshots.
+- Test phones with `isMobile`. In a narrow window without it the dialogs looked fine while they were off-screen on a phone.
+- `[role=option]` also matches the lists of closed demos. Look inside the open layer, like `[data-slot=combobox-content]`.
+- The coverage test finds the demos by `<section id="...">`, and the packages by `npm install` inside a `<code>`. s4 and s5 may change that markup: update how the test looks, not what it compares.
+- s4 and s5 replace the copy button (F15, F16). Today a second failed copy leaves the first note on screen, which still says that its command is selected.
