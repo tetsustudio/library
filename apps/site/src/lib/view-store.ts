@@ -17,18 +17,28 @@ const current = () => (view ??= addressed())
 export const useView = () => useSyncExternalStore(subscribe, current, () => HOME)
 
 function subscribe(listener: () => void) {
-  if (listeners.size === 0) {
-    remember(current())
+  listeners.add(listener)
+  if (listeners.size === 1) {
     addEventListener('popstate', onAddress)
     addEventListener('hashchange', onAddress)
+    catchUp()
   }
-  listeners.add(listener)
   return () => {
     listeners.delete(listener)
     if (listeners.size > 0) return
     removeEventListener('popstate', onAddress)
     removeEventListener('hashchange', onAddress)
   }
+}
+
+// The links are in the page before React starts, and one of them may have been pressed by then: the address
+// is already another one, and what is on show is still the view of the first.
+function catchUp() {
+  const shown = document.documentElement.dataset.anchor ?? ''
+  const next = addressed()
+  if (next.anchor !== shown) view = viewOf(shown)
+  remember(current())
+  show(next)
 }
 
 // Back, Forward, and an address written by hand.

@@ -244,6 +244,31 @@ test('/#calendar never paints the home first, and a saved style never paints ano
   assert.deepEqual(frames.filter((frame) => frame !== 'chicle,chicle,chicle,true'), ['calendar,chicle,chicle,chicle,true'])
 })
 
+// The links are in the page before React starts, and on a slow phone there is time to press one.
+for (const [path, press, view] of [
+  ['/', 'Start', '/#start'],
+  ['/', 'calendar', '/#calendar'],
+  ['/#calendar', 'Packages', '/#packages'],
+]) {
+  test(`${path}: ${press}, pressed before the page has started, opens when it does`, async (t) => {
+    const page = await open(t)
+    let release
+    const held = new Promise((done) => (release = done))
+    await page.route('**/_next/static/**/*.js', async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto('about:blank')
+    await page.goto(BASE + path, { waitUntil: 'commit' })
+    await page.locator('.fan a', { hasText: new RegExp(`^${press}$`) }).filter({ visible: true }).first().click()
+    assert.equal(page.url(), BASE + view)
+    release()
+    await page.waitForFunction((title) => document.title === title, VIEWS[view].title)
+    await page.waitForTimeout(300)
+    assert.deepEqual(await seen(page), VIEWS[view])
+  })
+}
+
 test('ten loads leave no error in the console, in any view', async (t) => {
   const page = await open(t, {
     init: () => {
