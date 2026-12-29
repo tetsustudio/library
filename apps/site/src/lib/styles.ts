@@ -3,7 +3,7 @@ import { GALLERY_THEMES, STYLE_IDS } from '@tetsustudio/tokens'
 // Every style the site can show: the app styles built into the tokens package
 // and the gallery themes (loaded as /themes/<id>.css when picked).
 export const ALL_STYLES = [...new Set<string>([...STYLE_IDS, ...GALLERY_THEMES])].sort()
-export const GALLERY = new Set<string>(GALLERY_THEMES)
+const GALLERY = new Set<string>(GALLERY_THEMES)
 export const STYLE_KEY = 'library-style'
 export const MODE_KEY = 'library-mode'
 export const DEFAULT_STYLE = 'tetsu'

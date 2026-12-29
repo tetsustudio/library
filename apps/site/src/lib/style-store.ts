@@ -3,7 +3,7 @@ import { ALL_STYLES, DEFAULT_STYLE, MODE_KEY, STYLE_KEY, fontsHref, save, themeH
 
 // The style and the mode of the page, shared by every control that changes them. The <html> element is
 // the source: the script before paint writes the saved choice there, and the first read takes it.
-export interface StyleState {
+interface StyleState {
   // What the reader pressed. The strips follow it at once.
   chosen: string
   // What the page wears. It waits for the theme file of `chosen`, so no part is seen half dressed.

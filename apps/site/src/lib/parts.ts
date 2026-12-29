@@ -84,7 +84,7 @@ export const OTHER_NAMES: Record<string, string[]> = {
   toast: ['notification', 'snackbar'],
 }
 
-export interface Match {
+interface Match {
   name: string
   // The other name that answered, when it was not its own.
   also?: string
@@ -116,7 +116,7 @@ export function findParts(query: string): Match[] | null {
 }
 
 // The address decides what the open leaf shows: `/` all the parts, `/#calendar` one part, and the covers.
-export type ViewName = 'home' | 'part' | 'start' | 'back' | 'lost'
+type ViewName = 'home' | 'part' | 'start' | 'back' | 'lost'
 export interface View {
   name: ViewName
   // What follows the # in the address; empty on the home.

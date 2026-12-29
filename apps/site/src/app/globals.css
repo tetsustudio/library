@@ -63,7 +63,3 @@
     transition-property: opacity;
   }
 }
-
-pre {
-  font-family: var(--font-mono);
-}

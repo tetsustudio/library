@@ -9,11 +9,11 @@ Tick a slice only after its checks were seen passing, and write its commits next
 
 - [x] s1 Fixes that ship alone: loading and text (F1 to F7). Commits 6871caa, 71a9b33, 2087f74, b3b4804, 8be63c9, a4c936c, c837729. Evidence: 23 styles on both routes in a production build, no failed request; see Log
 - [x] s2 Fixes that ship alone: parts, packages, copy and phone width (F8 to F11), base measurements, docs commit. Commits a88de9b, 3d32d34, 154fb62, eb61282, 3872278 and the docs commit. Evidence: 15 of 15 browser checks, 22 of 22 site tests; see Log
-- [x] s3 Foundation: frame tokens, fonts, covers, strips, phone lips, views by address. Commit "feat(site): show the library as a fan of styles". Evidence: 56 of 56 browser checks twice, 33 of 33 site tests; see Log
-- [x] s4 All parts, one part and the finder. Commit "feat(site): find, open and copy each part". Evidence: the 29 parts open by every name and copy their exact command, 84 of 84 browser checks and 37 of 37 site tests; see Log
-- [x] s5 Start, App shell and Packages covers, and Not found. Commit "feat(site): open the covers and give lost addresses a page". Evidence: every line of the three covers copies its exact text, an unknown address answers 404 inside the fan, 111 of 111 browser checks and 38 of 38 site tests; see Log
-- [x] s6 Shell demo. Commit "feat(site): show the shells with content and the pickers in the page". Evidence: in the seven shells every entry opens and "Acme" is whole at eight sizes, 133 of 133 browser checks and 38 of 38 site tests; see Log
-- [ ] s7 Remove the old shell, full checks and defect report
+- [x] s3 Foundation: frame tokens, fonts, covers, strips, phone lips, views by address. Commit 836f72d. Evidence: 56 of 56 browser checks twice, 33 of 33 site tests; see Log
+- [x] s4 All parts, one part and the finder. Commit 9464a8c. Evidence: the 29 parts open by every name and copy their exact command, 84 of 84 browser checks and 37 of 37 site tests; see Log
+- [x] s5 Start, App shell and Packages covers, and Not found. Commit 87b6237. Evidence: every line of the three covers copies its exact text, an unknown address answers 404 inside the fan, 111 of 111 browser checks and 38 of 38 site tests; see Log
+- [x] s6 Shell demo. Commit b159d37. Evidence: in the seven shells every entry opens and "Acme" is whole at eight sizes, 133 of 133 browser checks and 38 of 38 site tests; see Log
+- [x] s7 Remove the old shell, full checks and defect report. Commit "chore(site): remove what the old page left and record the final checks". Evidence: 552 loads with a clean console, 133 of 133 browser checks, 38 of 38 site tests, F1 to F20 fixed; see Log
 
 ## Faults
 
@@ -33,18 +33,21 @@ Paths are relative to `apps/site/src/`.
 | F9 | A failed copy says nothing | `components/copy-command.tsx:16` | s2 | fixed (3d32d34) |
 | F10 | Five components have no demo: `combobox`, `date-picker`, `labeled-switch`, `skeleton-text`, `tooltip` | `components/showcase.tsx` | s2 | fixed (154fb62) |
 | F11 | Two packages are not listed: `feedback-widget`, `wiki` | `app/page.tsx` | s2 | fixed (eb61282) |
-| F12 | The style picker scrolls away and shows only ids | `app/page.tsx:28-33` | s3 | fixed (s3) |
-| F13 | The home has no `main` landmark | `app/page.tsx:27` | s3 | fixed (s3) |
-| F14 | No index and no search | `app/page.tsx` | s4 | fixed (s4) |
-| F15 | 23 of 33 commands are cut before the component's name | `components/copy-command.tsx:10` | s4, s5 | fixed (s4 the parts, s5 the covers) |
-| F16 | Copy buttons are 16 px and do not say what they copy | `components/copy-command.tsx:11-14` | s4, s5 | fixed (s4 the parts, s5 the covers) |
-| F17 | Not found is Next.js's own page, without a way back | no `app/not-found.tsx` | s5 | fixed (s5) |
-| F18 | Footer links look like plain text | `app/page.tsx:105-108` | s5 | fixed (s5) |
-| F19 | The shell demo is empty, so shells cannot be compared | `app/app-shell/page.tsx:89-98` | s6 | fixed (s6) |
-| F20 | On a phone the demo's lists squeeze "Acme" to "Ac..." | `app/app-shell/page.tsx:68-86` | s6 | fixed (s6) |
+| F12 | The style picker scrolls away and shows only ids | `app/page.tsx:28-33` | s3 | fixed (836f72d) |
+| F13 | The home has no `main` landmark | `app/page.tsx:27` | s3 | fixed (836f72d) |
+| F14 | No index and no search | `app/page.tsx` | s4 | fixed (9464a8c) |
+| F15 | 23 of 33 commands are cut before the component's name | `components/copy-command.tsx:10` | s4, s5 | fixed (9464a8c the parts, 87b6237 the covers) |
+| F16 | Copy buttons are 16 px and do not say what they copy | `components/copy-command.tsx:11-14` | s4, s5 | fixed (9464a8c the parts, 87b6237 the covers) |
+| F17 | Not found is Next.js's own page, without a way back | no `app/not-found.tsx` | s5 | fixed (87b6237) |
+| F18 | Footer links look like plain text | `app/page.tsx:105-108` | s5 | fixed (87b6237) |
+| F19 | The shell demo is empty, so shells cannot be compared | `app/app-shell/page.tsx:89-98` | s6 | fixed (b159d37) |
+| F20 | On a phone the demo's lists squeeze "Acme" to "Ac..." | `app/app-shell/page.tsx:68-86` | s6 | fixed (b159d37) |
 
-Reported, not fixed (DSN-71): contrast inside parts, the almost invisible `skeleton`, the 1.38:1 outlines of the default style,
-and the calendar's `h2`. They live in `packages/` or `registry/`.
+None is pending and all of them were reproduced.
+
+Reported, not fixed (DSN-71): contrast inside parts (the text of the destructive button, the calendar's days of other months and today's date, and the
+second text of some styles), the almost invisible `skeleton`, the 1.38:1 outlines of the default style, and the calendar's `h2`.
+They live in `packages/` or `registry/`.
 
 ## Measurements
 
@@ -64,11 +67,16 @@ Run `node test/browser/measure.mjs` in `apps/site` on a production build. Median
 | s5, the covers | `/app-shell` | 496 KB in 21 requests (scripts 237, fonts 227) | 0.76 s (0.76 to 0.77) |
 | s6, the shell demo | `/` | 655 KB in 41 requests (scripts 315, fonts 294) | 0.92 s (0.87 to 1.01) |
 | s6, the shell demo | `/app-shell` | 571 KB in 41 requests (scripts 243, fonts 294) | 0.78 s (0.76 to 0.85) |
+| s7, final | `/` | 655 KB in 41 requests (scripts 315, fonts 294) | 1.00 s (0.91 to 1.07) |
+| s7, final | `/app-shell` | 571 KB in 41 requests (scripts 243, fonts 294) | 1.00 s (0.84 to 1.11) |
 
 s3 makes more requests on `/`: the 20 small font files of the strips, one per family. The page still weighs 8 % less,
 because only Golos Text and Inter are preloaded now, and it paints sooner. s6 brings the same 20 files to `/app-shell`, which weighs 6 % less than before the redesign.
 
 The limits of 15 % are then 807 KB and 1.20 s for `/`, and 702 KB and 1.07 s for `/app-shell`. The machine was busy with other builds, so repeat a slow result before explaining it.
+
+Against the base, `/` ends 7 % lighter and paints 4 % sooner, and `/app-shell` ends 6 % lighter and paints 8 % later. Both are under the limits.
+The paint of s7 was measured once, on a machine with a load of about 10. s6 measured 0.78 s for `/app-shell` with the same weight.
 
 ## Log
 
@@ -213,3 +221,23 @@ Tests changed: in `test/browser/frame.test.mjs`, the check of the controls of `/
 To report, not fixed: `recto`, `consola` and `escritorio` make the header and the sidebar of the block smaller, so the band goes up by 3.5 to 7 px, and its lips
 move up to 2 px sideways in `docked`, when one of them is chosen (measured in `recto` and `consola`). The block sizes them in `rem` and is not edited. The menu
 button of the block is 36 px on a phone.
+
+### s7, 2026-12-29
+
+- Little was left of the old page: s3 to s6 had already removed the picker, the boxes and the copy row. Removed now: the `pre` rule of `globals.css`,
+  because no page has a `pre`, and the `export` of four names that only their own file uses. A search of exports, imports, files, classes and variables found nothing else.
+- `git diff f2bdd55 -- packages apps/site/registry .github apps/site/test/registry.test.mjs package-lock.json` is empty.
+  `/r/*.json` (33) and `/themes/*.css` (14) have the same content as a registry build of f2bdd55. That build used today's compiled tokens; their source has no change.
+- 23 styles, light and dark, `/` and `/app-shell`, at the six sizes, with the real fonts: 552 loads, 0 console errors or warnings, 0 failed requests and
+  0 sideways scroll.
+- The three main jobs were walked with the keyboard alone at 1440x900, 1366x657 and 1280x720, and with taps at 390x844, 390x664 and 360x740.
+  The mouse is covered by the clicks of the browser checks.
+- Text at 200 %, blocked storage and no JavaScript pass in the browser checks, and text at 200 % and no JavaScript were also looked at in screenshots at 1440x900 and 390x844.
+  With reduced motion, choosing a style only fades colors; the height of the strips and the entry of the leaf do not move.
+- The 27 approved screens were compared by eye at 1440x900 and 390x844, and `home` and `part-calendar` at 1366x657, 1280x720 and 390x664.
+  They match, with the differences already written in s3 to s6. New screenshots are in `after/`, next to `before/`, on disk only.
+- 16 screens and states of `before/` were put beside the new ones at both sizes: every command, link, text and layer that was there is still there.
+- Typecheck and tests of the whole repo pass, and so does the site build. No test changed.
+
+To report, not fixed: the weights of `musgo` and `papel` (see s1), the block sizes of `recto`, `consola` and `escritorio` (see s6), the 36 px menu button
+of the block on a phone, and `/favicon.ico`, which answers 404 if opened by hand. No real phone was used.
