@@ -77,7 +77,7 @@ export function Showcase() {
   const [notify, setNotify] = useState(true)
 
   return (
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <Item name="button">
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>

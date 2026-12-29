@@ -68,7 +68,7 @@ export default function Home() {
 
       <section className="flex flex-col gap-5">
         <h2 className="font-heading text-2xl font-semibold">Packages</h2>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {PACKAGES.map((p) => (
             <article key={p.name} className="flex flex-col gap-3 rounded-lg border border-border p-5">
               <a
