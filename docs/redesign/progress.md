@@ -45,6 +45,13 @@ Paths are relative to `apps/site/src/`.
 
 None is pending and all of them were reproduced.
 
+Two faults of the redesign itself, found in the critique and in the closing checks:
+
+| Id | Fault | Where | State |
+|---|---|---|---|
+| R1 | On a phone, choosing `escritorio` moved the open part 15 px, and `consola` too at 375 px wide | `app/frame.css` | fixed (98dfca2) |
+| R2 | A link pressed before React starts changed the address and not the view | `lib/view-store.ts` | fixed (981a1f1) |
+
 Reported, not fixed (DSN-71): contrast inside parts (the text of the destructive button, the calendar's days of other months and today's date, and the
 second text of some styles), the almost invisible `skeleton`, the 1.38:1 outlines of the default style, and the calendar's `h2`.
 They live in `packages/` or `registry/`.
@@ -69,6 +76,8 @@ Run `node test/browser/measure.mjs` in `apps/site` on a production build. Median
 | s6, the shell demo | `/app-shell` | 571 KB in 41 requests (scripts 243, fonts 294) | 0.78 s (0.76 to 0.85) |
 | s7, final | `/` | 655 KB in 41 requests (scripts 315, fonts 294) | 1.00 s (0.91 to 1.07) |
 | s7, final | `/app-shell` | 571 KB in 41 requests (scripts 243, fonts 294) | 1.00 s (0.84 to 1.11) |
+| 981a1f1, closing | `/` | 655 KB in 41 requests (scripts 315, fonts 294) | 0.96 s (0.87 to 1.03) |
+| 981a1f1, closing | `/app-shell` | 572 KB in 41 requests (scripts 243, fonts 294) | 0.78 s (0.76 to 0.84) |
 
 s3 makes more requests on `/`: the 20 small font files of the strips, one per family. The page still weighs 8 % less,
 because only Golos Text and Inter are preloaded now, and it paints sooner. s6 brings the same 20 files to `/app-shell`, which weighs 6 % less than before the redesign.
@@ -241,3 +250,11 @@ button of the block is 36 px on a phone.
 
 To report, not fixed: the weights of `musgo` and `papel` (see s1), the block sizes of `recto`, `consola` and `escritorio` (see s6), the 36 px menu button
 of the block on a phone, and `/favicon.ico`, which answers 404 if opened by hand. No real phone was used.
+
+### Closing, 2026-12-29
+
+- Critique of 5119c5a: fidelity 9, use and accessibility 10, regressions 10. No blockers and one major, R1, fixed here with the rule the mockup already had.
+- R2 made one browser check fail once under load: it changed the address before the page had started. The check was right. The new ones hold the scripts
+  back to reproduce it every time.
+- On 981a1f1: typecheck, build and tests of the whole repo pass, and the browser checks are 143 of 143. The critics did not score these two fixes.
+- `after/` was taken again on 981a1f1. Report for the owner: [report.md](report.md), and `report.html` with the screenshots. `DESIGN.md` describes the site as it is now.

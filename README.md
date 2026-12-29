@@ -16,8 +16,10 @@ Basic components (button, dialog, select, checkbox, toggle-group, radio-group, t
 `date-picker`, `labeled-switch`, `skeleton-text`, which share the `field-trigger`
 lib item installed at `lib/field-trigger.ts`) are a shadcn registry at
 `https://library.tetsustudio.com/r`, built from `apps/site/registry/{ui,lib}`; heavy
-components ship as npm packages. `apps/site` is library.tetsustudio.com:
-the registry, a live showcase and a style picker for every theme.
+components ship as npm packages. `apps/site` is library.tetsustudio.com: the
+registry and every component live, with one strip for each of the 23 styles, a search
+by name or other names, and a page for each component at `/#<name>`. How it is
+designed is in [DESIGN.md](DESIGN.md).
 
 ```sh
 npx shadcn@latest add https://library.tetsustudio.com/r/tetsu-theme.json
@@ -71,6 +73,7 @@ under `sectionsStorageKey` (default `app-shell-sections`).
 ```sh
 npm install
 npm run build && npm test
+npm run test:browser -w site   # the site in Chrome, after a build; not in CI
 npx changeset   # describe a change to a published package
 ```
 
