@@ -8,7 +8,8 @@
     "build": "npm run registry && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node --test --test-concurrency=1 test/browser/*.test.mjs"
   },
   "dependencies": {
     "@tetsustudio/tokens": "*",
