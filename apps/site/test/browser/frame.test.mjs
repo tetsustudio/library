@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test'
 import { stripTable } from '../../scripts/strips.mjs'
 import { PARTS } from '../../src/lib/parts.ts'
 import { ALL_STYLES } from '../../src/lib/styles.ts'
-import { BASE, openSite } from './site.mjs'
+import { BASE, focused, openPage, openSite, sideways, strip, worn } from './site.mjs'
 
 const LAPTOPS = [
   [1440, 900],
@@ -23,34 +23,7 @@ let site
 before(async () => (site = await openSite()))
 after(() => site?.close())
 
-async function open(t, { size: [width, height] = [1440, 900], path = '/', init, ...options } = {}) {
-  const phone = PHONES.some(([w]) => w === width)
-  const context = await site.browser.newContext({
-    viewport: { width, height },
-    isMobile: phone,
-    hasTouch: phone,
-    reducedMotion: 'reduce',
-    ...options,
-  })
-  context.setDefaultTimeout(5000)
-  // The Google fonts of a style are not what these checks look at, and asking for 23 of them is slow.
-  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ contentType: 'text/css', body: '' }))
-  const page = await context.newPage()
-  const errors = []
-  page.on('pageerror', (error) => errors.push(String(error)))
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
-  t.after(async () => {
-    await context.close()
-    assert.deepEqual(errors, [])
-  })
-  if (init) await page.addInitScript(init)
-  await page.goto(BASE + path, { waitUntil: 'networkidle' })
-  return page
-}
-
-const strip = (page, id) => page.getByRole('radio', { name: id, exact: true })
-const worn = (page, id) => page.waitForFunction((id) => document.documentElement.dataset.style === id, id)
-const focused = (page) => page.evaluate(() => (document.activeElement === document.body ? 'BODY' : document.activeElement.textContent))
+const open = (t, options) => openPage(t, site, options)
 const boxes = (page) =>
   page.locator('.strip').evaluateAll((nodes) =>
     nodes.map((node) => {
@@ -58,7 +31,6 @@ const boxes = (page) =>
       return { id: node.dataset.strip, x: x + node.parentElement.parentElement.scrollLeft, width }
     }),
   )
-const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 // The names that do not fit in their strip, or that run under its mark.
 const cutNames = (page) =>

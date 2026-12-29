@@ -1,43 +1,77 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { CheckIcon, CircleXIcon, CopyIcon } from 'lucide-react'
+import { useView } from '@/lib/view-store'
 
 const BUTTON = {
   rest: { label: 'Copy command', icon: CopyIcon },
   copied: { label: 'Copied', icon: CheckIcon },
   failed: { label: 'Could not copy', icon: CircleXIcon },
 }
+const REST: { state: keyof typeof BUTTON; attempt: number } = { state: 'rest', attempt: 0 }
 
-export function CopyCommand({ command }: { command: string }) {
-  const [state, setState] = useState<keyof typeof BUTTON>('rest')
+// The note of a failed copy says that its command is selected. The next try, here or in another
+// button, takes the selection away, so it takes the note away too.
+let dropNote = () => {}
+
+// A command and the button that copies it. The place where it goes lays them out (frame.css).
+// `describedBy` is the id of what the command installs; without one, the command itself describes the button.
+export function CopyCommand({ command, describedBy }: { command: string; describedBy?: string }) {
+  const view = useView()
+  const id = useId()
   const code = useRef<HTMLElement>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const [{ state, attempt }, setResult] = useState(REST)
   const { label, icon: Icon } = BUTTON[state]
-  const failed = state === 'failed'
+
+  useEffect(() => setResult(REST), [view])
+  useEffect(() => {
+    if (state !== 'copied') return
+    const timer = setTimeout(() => setResult(REST), 1400)
+    return () => clearTimeout(timer)
+  }, [state, attempt])
+  useLayoutEffect(() => {
+    if (state !== 'failed' || !code.current) return
+    getSelection()?.selectAllChildren(code.current)
+    code.current.parentElement?.scrollIntoView({ block: 'nearest' })
+  }, [state, attempt])
 
   async function copy() {
-    clearTimeout(timer.current)
-    // A second failure has to be announced again, so the first note goes away before the new try.
-    if (failed) setState('rest')
+    dropNote()
     try {
       await navigator.clipboard.writeText(command)
-      setState('copied')
-      timer.current = setTimeout(() => setState('rest'), 1400)
+      setResult({ state: 'copied', attempt: attempt + 1 })
     } catch {
       // Blocked by the browser, or a page without https. The reader can still copy by hand.
-      setState('failed')
-      if (code.current) getSelection()?.selectAllChildren(code.current)
+      setResult({ state: 'failed', attempt: attempt + 1 })
+      dropNote = () => setResult((now) => (now.state === 'failed' ? { ...now, state: 'rest' } : now))
     }
   }
 
   return (
-    <div className="command">
-      <code ref={code}>{command}</code>
-      <button type="button" aria-label={label} onClick={copy}>
-        <Icon />
+    <>
+      <code ref={code} id={id}>
+        {command}
+      </code>
+      {/* The key makes it a new note each time, so a second failure is announced too. */}
+      {state === 'failed' && (
+        <p key={attempt} className="note" role="alert">
+          Could not copy. The command is selected: copy it by hand.
+        </p>
+      )}
+      <button type="button" className="copy" data-state={state} aria-describedby={describedBy ?? id} onClick={copy}>
+        {label}
+        <Icon aria-hidden />
       </button>
-      {failed && <p role="alert">Could not copy. The command is selected: copy it by hand.</p>}
+    </>
+  )
+}
+
+// A command in the text of a page.
+export function CommandLine({ command }: { command: string }) {
+  return (
+    <div className="line">
+      <CopyCommand command={command} />
     </div>
   )
 }

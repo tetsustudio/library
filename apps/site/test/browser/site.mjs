@@ -1,5 +1,6 @@
 // The site as `npm run build` left it, on its own port, and one Chrome. Used by the browser checks,
 // which are run by hand: `npm run build && npm run test:browser` (PORT and CHROME change the defaults).
+import { strict as assert } from 'node:assert'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createRequire } from 'node:module'
@@ -45,3 +46,34 @@ export async function openSite() {
     throw error
   }
 }
+
+// A page at that size, a phone if it is narrow, which fails its test on any error in the console.
+export async function openPage(t, site, { size: [width, height] = [1440, 900], path = '/', init, ...options } = {}) {
+  const phone = width < 480
+  const context = await site.browser.newContext({
+    viewport: { width, height },
+    isMobile: phone,
+    hasTouch: phone,
+    reducedMotion: 'reduce',
+    ...options,
+  })
+  context.setDefaultTimeout(5000)
+  // The Google fonts of a style are not what these checks look at, and asking for 23 of them is slow.
+  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ contentType: 'text/css', body: '' }))
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (error) => errors.push(String(error)))
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
+  t.after(async () => {
+    await context.close()
+    assert.deepEqual(errors, [])
+  })
+  if (init) await page.addInitScript(init)
+  await page.goto(BASE + path, { waitUntil: 'networkidle' })
+  return page
+}
+
+export const strip = (page, id) => page.getByRole('radio', { name: id, exact: true })
+export const worn = (page, id) => page.waitForFunction((id) => document.documentElement.dataset.style === id, id)
+export const focused = (page) => page.evaluate(() => (document.activeElement === document.body ? 'BODY' : document.activeElement.textContent))
+export const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

@@ -358,67 +358,205 @@ html[data-style] .leaf-head h2 {
   gap: 12px;
   padding: 44px var(--pad);
 }
+/* The caption, in the list: name, use and button in a line. The rest of it waits for the part alone. */
 .caption {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  column-gap: 20px;
-  padding: 0 var(--pad);
+  column-gap: 14px;
+  min-height: 44px;
+  padding-left: var(--pad);
+  overflow-wrap: anywhere;
 }
 .dark .caption {
   border-block: 1px solid var(--site-rule);
 }
-.caption a {
-  display: block;
-  width: fit-content;
-  line-height: 44px;
+.caption .needs,
+.caption .file,
+.caption svg,
+.caption code:not(:has(+ .note)) {
+  display: none;
 }
-.caption .command {
+/* In a list the whole line opens the part, but for the button and the command. */
+html:not([data-view='part']) .caption h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+html[data-view='part'] .caption h3 a {
+  text-decoration: none;
+}
+.caption :is(code, .note, .copy) {
+  position: relative;
+  z-index: 1;
+}
+.caption .use {
+  flex: 1 1 8em;
+}
+.caption :is(.use, .needs) {
+  color: var(--site-ink-2);
+}
+.caption .copy {
+  align-self: stretch;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 var(--pad) 0 20px;
+}
+.caption :is(code, .note) {
+  order: 1;
   flex: 1 0 100%;
-  margin-top: -10px;
+  padding-right: var(--pad);
 }
+.caption code {
+  margin-block: 10px 4px;
+}
+.caption .note {
+  margin-bottom: 14px;
+}
+
 /* One part alone. page.tsx shows it, by the address; the other 28 are only hidden. */
 html[data-view='part'] .piece {
   display: none;
-  /* With very large text the caption takes the leaf: the part keeps some room and the leaf scrolls. */
-  grid-template-rows: minmax(min(260px, 60vh), 1fr) auto;
-  min-height: 100%;
+  /* A part taller than its room scrolls in it, and the button stays. With very large text the caption takes the
+     leaf: then the part keeps some room and the leaf scrolls. */
+  grid-template-rows: minmax(min(220px, 60vh), 1fr) auto;
+  height: 100%;
 }
 html[data-view='part'] .spot {
   align-content: safe center;
   overflow: auto;
   padding-block: 16px;
 }
-
-.command {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 12px;
+html[data-view='part'] .caption {
+  --top: 16px;
+  --above: 6px;
+  --below: 16px;
+  --button: 60px;
+  align-items: baseline;
+  align-content: start;
+  column-gap: 22px;
+  padding: var(--top) var(--pad) 0;
+  border-bottom: 0;
 }
-.command code {
+html[data-view='part'] .caption .use:has(+ .needs) {
+  display: none;
+}
+html[data-view='part'] .caption :is(.use, .needs) {
+  display: block;
+  flex: 0 1 auto;
+}
+html[data-view='part'] .caption .file {
+  display: block;
+  margin-left: auto;
+  line-height: 28px;
+}
+html[data-view='part'] .caption :is(code, .note) {
+  display: block;
+  order: 0;
+  padding: 0;
+}
+html[data-view='part'] .caption code {
+  margin-block: var(--above) var(--below);
+}
+html[data-view='part'] .caption .note {
+  margin-block: calc(8px - var(--below)) 12px;
+}
+html[data-view='part'] .caption .copy {
+  flex: 1 0 calc(100% + 2 * var(--pad));
+  min-height: var(--button);
+  margin-inline: calc(-1 * var(--pad));
+  padding: 0 var(--pad);
+  background: var(--site-ink);
+  color: var(--site-paper);
+  font-size: calc(var(--site-rem) * 1.1875);
+  font-weight: 600;
+}
+html[data-view='part'] .caption .copy:focus-visible {
+  outline-offset: -7px;
+}
+html[data-view='part'] .caption .copy svg {
+  display: block;
+}
+
+/* ---------- a command and its button ---------- */
+
+.site code {
   overflow-wrap: anywhere;
   font-size: calc(var(--site-rem) * 0.90625);
   line-height: 1.45;
   user-select: all;
 }
-.command button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-right: -12px;
+.site p code {
+  user-select: auto;
+}
+.site code::selection {
+  background: var(--site-ink);
+  color: var(--site-paper);
+}
+.note {
+  font-weight: 500;
+}
+.copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
-.command svg {
+.copy[data-state='failed'] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+html[data-view='part'] .caption .copy[data-state='failed'] {
+  background: color-mix(in srgb, var(--site-ink) 84%, var(--site-paper));
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .copy:hover {
+    background: var(--site-ink);
+    color: var(--site-paper);
+  }
+  html[data-view='part'] .caption .copy:hover {
+    background: color-mix(in srgb, var(--site-ink) 84%, var(--site-paper));
+  }
+}
+.copy svg {
+  flex: none;
   width: 20px;
   height: 20px;
 }
-.command p {
-  grid-column: 1 / -1;
-  padding-bottom: 12px;
-  font-weight: 500;
+/* In the text of a page: the command, and the button beside it. */
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 20px;
+}
+.line .note {
+  grid-area: 2 / 1 / auto / -1;
+  margin-block: 2px 10px;
+}
+.line .copy {
+  grid-area: 1 / 2;
+  min-height: 44px;
+  margin-right: -14px;
+  padding: 0 14px;
+}
+.line svg {
+  display: none;
+}
+@media (max-width: 640px) {
+  .line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .line .copy {
+    grid-area: auto;
+    justify-self: start;
+    margin-left: -14px;
+  }
 }
 
 /* ---------- the pages of the covers ---------- */
@@ -500,7 +638,7 @@ html:not([data-view]) .names .all {
 .names-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 16px;
   min-height: 44px;
 }
 .names h2 {
@@ -508,6 +646,44 @@ html:not([data-view]) .names .all {
 }
 .names .all {
   line-height: 44px;
+}
+.names input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--site-ink);
+  font-size: var(--site-rem);
+}
+.names input::placeholder {
+  color: var(--site-ink-2);
+  opacity: 1;
+}
+.names input:focus {
+  outline: 2px solid var(--site-ink);
+  outline-offset: 0;
+}
+.say {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding-block: 7px;
+  color: var(--site-ink-2);
+  line-height: calc(var(--site-rem) * 1.25);
+}
+.say > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.say :is(b, button) {
+  color: var(--site-ink);
+  font-weight: 600;
+}
+.say button {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 .names dl > div {
   display: grid;
@@ -533,10 +709,26 @@ html:not([data-view]) .names .all {
     text-decoration: underline;
   }
 }
-.names dd a[aria-current] {
+/* Heavier by its outline and not by its weight, which would push the names that follow. */
+.names dd a:is([aria-current], [data-match='best']) {
   background: var(--site-ink);
   color: var(--site-paper);
-  font-weight: 500;
+  -webkit-text-stroke: 0.4px;
+}
+/* While typing, only the names that answer are in ink, and the best one is the marked one. */
+.names [data-asked] a:not([data-match]) {
+  background: none;
+  color: var(--site-ink-2);
+  -webkit-text-stroke: 0;
+}
+.names [data-asked] a[data-match='other'] {
+  background: none;
+  color: var(--site-ink);
+  -webkit-text-stroke: 0.4px;
+  text-decoration: underline;
+}
+.names [data-asked] a[aria-current]:not([data-match='best']) {
+  box-shadow: inset 0 0 0 1px var(--site-ink-2);
 }
 
 /* ---------- a laptop with a short window ---------- */
@@ -551,8 +743,18 @@ html:not([data-view]) .names .all {
     --row: calc(var(--site-rem) * 1.5);
     padding-block: 8px;
   }
+  .say {
+    min-height: 28px;
+    padding-block: 4px;
+  }
   html[data-view='part'] .spot {
     padding-block: 0;
+  }
+  html[data-view='part'] .caption {
+    --top: 8px;
+    --above: 2px;
+    --below: 8px;
+    --button: 48px;
   }
 }
 @media (max-height: 720px) {
@@ -567,6 +769,16 @@ html:not([data-view]) .names .all {
   }
   .names {
     padding-block: 6px;
+  }
+  .say {
+    min-height: 24px;
+    padding-block: 2px;
+  }
+  html[data-view='part'] .caption {
+    --top: 4px;
+    --above: 0px;
+    --below: 6px;
+    --button: 44px;
   }
 }
 
@@ -718,6 +930,55 @@ html:not([data-view]) .names .all {
   html[data-view='part'] .spot {
     padding-block: 8px;
   }
+  /* In the list: the name over the use, and the button beside both. */
+  .caption {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    min-height: 60px;
+  }
+  .caption h3 {
+    align-self: end;
+  }
+  .caption .use {
+    grid-area: 2 / 1;
+    align-self: start;
+    padding-top: 3px;
+    font-size: calc(var(--site-rem) * 0.875);
+    line-height: 1.35;
+  }
+  .caption .copy {
+    grid-area: 1 / 2 / span 2;
+    min-height: 60px;
+    padding-left: 12px;
+  }
+  .caption :is(code, .note) {
+    grid-column: 1 / -1;
+  }
+  .caption code {
+    margin-top: 2px;
+  }
+  html[data-view='part'] .caption {
+    --top: 8px;
+    --above: 4px;
+    --below: 12px;
+    --button: 52px;
+    display: flex;
+  }
+  html[data-view='part'] .caption :is(h3, .use) {
+    align-self: baseline;
+  }
+  html[data-view='part'] .caption .use {
+    font-size: calc(var(--site-rem) * 0.9375);
+    padding-top: 0;
+  }
+  html[data-view='part'] .caption .file {
+    margin-block: -10px;
+    line-height: 44px;
+  }
+  html[data-view='part'] .caption .copy {
+    font-size: calc(var(--site-rem) * 1.0625);
+  }
   .page {
     padding-top: 26px;
   }
@@ -762,18 +1023,34 @@ html:not([data-view]) .names .all {
     display: none;
     position: absolute;
     inset: 0 0 var(--finder);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    padding-top: 12px;
     background: var(--site-paper);
   }
   .names[data-open] .names-panel {
     display: grid;
   }
+  /* Nothing under the panel can be reached with Tab. */
+  .leaf:has(.names[data-open]) .scroll {
+    visibility: hidden;
+  }
   .names-head {
-    min-height: 0;
     padding: 0 var(--pad);
   }
   .names-head h2 {
     display: none;
+  }
+  /* Two lines fit in it, so the names under it do not move either. */
+  .say {
+    min-height: 44px;
+    padding: 2px var(--pad);
+  }
+  .say .enter {
+    display: none;
+  }
+  .say button {
+    min-height: 44px;
+    margin-block: -12px;
   }
   .names dl {
     --row: 44px;
@@ -790,6 +1067,10 @@ html:not([data-view]) .names .all {
   }
   .names dd a {
     padding: 0 8px;
+    /* The mark is lower than the row, and the target is not. */
+    border-block: 4px solid transparent;
+    background-clip: padding-box !important;
+    line-height: calc(var(--row) - 8px);
   }
   .names-more {
     display: flex;
@@ -858,6 +1139,11 @@ html:not([data-view]) .names .all {
   html[data-view='part'] .spot {
     padding-block: 0;
   }
+  html[data-view='part'] .caption {
+    --top: 4px;
+    --above: 0px;
+    --below: 8px;
+  }
 }
 
 /* ---------- without JavaScript: everything, one under the other ---------- */
@@ -867,7 +1153,18 @@ html:not([data-view]) .names .all {
     display: block;
   }
   .mode,
-  .finder {
+  .finder,
+  .names input,
+  .say,
+  .copy {
     display: none;
+  }
+  .caption .file {
+    z-index: 1;
+    display: block;
+    grid-area: 1 / 2 / span 2;
+    margin-left: auto;
+    padding-right: var(--pad);
+    line-height: 44px;
   }
 }

@@ -10,7 +10,7 @@ Tick a slice only after its checks were seen passing, and write its commits next
 - [x] s1 Fixes that ship alone: loading and text (F1 to F7). Commits 6871caa, 71a9b33, 2087f74, b3b4804, 8be63c9, a4c936c, c837729. Evidence: 23 styles on both routes in a production build, no failed request; see Log
 - [x] s2 Fixes that ship alone: parts, packages, copy and phone width (F8 to F11), base measurements, docs commit. Commits a88de9b, 3d32d34, 154fb62, eb61282, 3872278 and the docs commit. Evidence: 15 of 15 browser checks, 22 of 22 site tests; see Log
 - [x] s3 Foundation: frame tokens, fonts, covers, strips, phone lips, views by address. Commit "feat(site): show the library as a fan of styles". Evidence: 56 of 56 browser checks twice, 33 of 33 site tests; see Log
-- [ ] s4 All parts, one part and the finder
+- [x] s4 All parts, one part and the finder. Commit "feat(site): find, open and copy each part". Evidence: the 29 parts open by every name and copy their exact command, 84 of 84 browser checks and 37 of 37 site tests; see Log
 - [ ] s5 Start, App shell and Packages covers, and Not found
 - [ ] s6 Shell demo
 - [ ] s7 Remove the old shell, full checks and defect report
@@ -35,9 +35,9 @@ Paths are relative to `apps/site/src/`.
 | F11 | Two packages are not listed: `feedback-widget`, `wiki` | `app/page.tsx` | s2 | fixed (eb61282) |
 | F12 | The style picker scrolls away and shows only ids | `app/page.tsx:28-33` | s3 | fixed (s3) |
 | F13 | The home has no `main` landmark | `app/page.tsx:27` | s3 | fixed (s3) |
-| F14 | No index and no search | `app/page.tsx` | s4 | open |
-| F15 | 23 of 33 commands are cut before the component's name | `components/copy-command.tsx:10` | s4, s5 | open |
-| F16 | Copy buttons are 16 px and do not say what they copy | `components/copy-command.tsx:11-14` | s4, s5 | open |
+| F14 | No index and no search | `app/page.tsx` | s4 | fixed (s4) |
+| F15 | 23 of 33 commands are cut before the component's name | `components/copy-command.tsx:10` | s4, s5 | fixed for the parts (s4); the pages of the covers get their final layout in s5 |
+| F16 | Copy buttons are 16 px and do not say what they copy | `components/copy-command.tsx:11-14` | s4, s5 | fixed for the parts (s4); the pages of the covers get their final layout in s5 |
 | F17 | Not found is Next.js's own page, without a way back | no `app/not-found.tsx` | s5 | open |
 | F18 | Footer links look like plain text | `app/page.tsx:105-108` | s5 | open |
 | F19 | The shell demo is empty, so shells cannot be compared | `app/app-shell/page.tsx:89-98` | s6 | open |
@@ -58,6 +58,8 @@ Run `node test/browser/measure.mjs` in `apps/site` on a production build. Median
 | eb61282, before the redesign | `/app-shell` | 610 KB in 21 requests (scripts 228, fonts 358) | 0.93 s (0.93 to 0.95) |
 | s3, the frame | `/` | 648 KB in 39 requests (scripts 312, fonts 294) | 0.88 s (0.86 to 0.90) |
 | s3, the frame | `/app-shell` | 484 KB in 17 requests (scripts 228, fonts 227) | 0.78 s (0.77 to 0.79) |
+| s4, the parts | `/` | 653 KB in 40 requests (scripts 313, fonts 294) | 1.00 s (0.92 to 1.01) |
+| s4, the parts | `/app-shell` | 485 KB in 18 requests (scripts 228, fonts 227) | 0.77 s (0.76 to 0.78) |
 
 s3 makes more requests on `/`: the 20 small font files of the strips, one per family. The page still weighs 8 % less,
 because only Golos Text and Inter are preloaded now, and it paints sooner.
@@ -140,3 +142,24 @@ For the next slices:
 - Back closes an open layer by sending Escape to the document. A new kind of layer must close with Escape too; add it to `LAYERS` in `test/browser/frame.test.mjs`.
 - Chrome drops the focus for some milliseconds on Back, after `popstate`. Read it in a check once settled.
 - The caption (`Item` in `showcase.tsx`, `.caption` and `.command` in `frame.css`) is a bridge until s4, and `/app-shell` keeps its page and lists until s6.
+
+### s4, 2026-12-29
+
+- `src/lib/parts.ts` holds the six groups, the use and the other names of each part, and `findParts`. `finder.tsx` replaces `names.tsx`,
+  `part.tsx` is the demo with its caption, and `copy-command.tsx` is the button with its three states.
+- `test/browser/parts.test.mjs`: each part opens by its name and by every other name, and the 29 commands copied are the ones of the registry.
+  "modal" finds dialog, "accordion" says there is nothing and offers `See all 29`, and no name moves while typing.
+- In all the parts at 1440x900, 1366x657, 1280x720, 1144x720, 390x844, 390x664 and 360x740, and on calendar with the 23 styles too: the button, the file
+  and the whole command are in sight, and so are all the names on a laptop. On a phone each name can be reached, and the last row in sight is cut by the middle.
+- A failed copy shows and selects the command on the home and on a part, on each try. The seven layers open whole, and Escape closes only the top one.
+- Screenshots compared by eye with the approved ones at 1440x900 and 390x844. They differ in the date of today, in Inter and serif style names a little
+  wider or narrower (see s3), and in the layers of combobox, date-picker and tooltip, which the approved shots show open: the browser checks open the first two.
+- The names panel hides what is under it, but the buttons of the demos hide with their own transition of 150 ms.
+- Typecheck and tests of the whole repo pass, and so does the site build. Nothing changed in `packages/` or `registry/`.
+
+Tests changed: `test/parts.test.mjs` has the new unit tests. `test/browser/frame.test.mjs` checks the same; its page opener and helpers moved to `site.mjs`.
+
+For the next slices:
+
+- `CommandLine` and `.line` already give the pages of the covers a whole command and a text button. s5 sets their final place.
+- The route announcer of Next.js has `role="alert"` too: look for `.note` to count failed copies.

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { CopyIcon, MailIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -59,8 +59,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { CopyCommand } from './copy-command'
-import { ViewLink } from './frame-controls'
+import { Needs, Part } from './part'
 
 const SERVICES = [
   { value: 'storage', label: 'Storage' },
@@ -70,30 +69,8 @@ const SERVICES = [
   { value: 'speech', label: 'Speech' },
 ]
 
-// One part: its demo on the ground of the style, and its caption on the paper of the site. The 29 stay mounted in
-// every view, and the address only hides the others, so nothing typed or chosen in a demo is lost.
-function Item({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <section id={name} className="piece">
-      <div
-        className="spot"
-        // The links of the pagination demo point to its own address. Trying them must not change the view.
-        onClickCapture={(event) => (event.target as Element).closest('a[href^="#"]') && event.preventDefault()}
-      >
-        {children}
-      </div>
-      <div className="caption site">
-        <h3 data-view-title tabIndex={-1}>
-          <ViewLink to={name}>{name}</ViewLink>
-        </h3>
-        <a href={`/r/${name}.json`}>/r/{name}.json</a>
-        <CopyCommand command={`npx shadcn@latest add https://library.tetsustudio.com/r/${name}.json`} />
-      </div>
-    </section>
-  )
-}
-
-export function Showcase() {
+// The 29 parts, in the order of PARTS. `needs` says what the registry installs along with each one.
+export function Showcase({ needs }: { needs: Record<string, string> }) {
   const [role, setRole] = useState('editor')
   const [open, setOpen] = useState(false)
   const [notify, setNotify] = useState(true)
@@ -102,16 +79,16 @@ export function Showcase() {
   const [due, setDue] = useState('')
 
   return (
-    <>
-      <Item name="button">
+    <Needs value={needs}>
+      <Part name="button">
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
         <Button variant="outline">Outline</Button>
         <Button variant="ghost">Ghost</Button>
         <Button variant="destructive">Delete</Button>
-      </Item>
+      </Part>
 
-      <Item name="dropdown-menu">
+      <Part name="dropdown-menu">
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" />}>Open menu</DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -121,9 +98,9 @@ export function Showcase() {
             <DropdownMenuItem variant="destructive">Delete account</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </Item>
+      </Part>
 
-      <Item name="command">
+      <Part name="command">
         <div className="w-full max-w-sm overflow-hidden rounded-lg border border-border">
           <Command onAction={(value) => toast(`Command: ${String(value)}`)}>
             <CommandInput aria-label="Search commands" placeholder="Search commands…" />
@@ -139,20 +116,20 @@ export function Showcase() {
             <CommandEmpty>No results.</CommandEmpty>
           </Command>
         </div>
-      </Item>
+      </Part>
 
-      <Item name="label">
+      <Part name="label">
         <div className="flex flex-col gap-2">
           <Label htmlFor="demo-name">Name</Label>
           <Input id="demo-name" placeholder="Ada Lovelace" className="max-w-xs" />
         </div>
-      </Item>
+      </Part>
 
-      <Item name="input">
+      <Part name="input">
         <Input placeholder="Email address" type="email" className="max-w-xs" />
-      </Item>
+      </Part>
 
-      <Item name="input-group">
+      <Part name="input-group">
         <InputGroup className="max-w-xs">
           <InputGroupAddon>
             <SearchIcon />
@@ -165,13 +142,13 @@ export function Showcase() {
           </InputGroupAddon>
           <InputGroupInput placeholder="you@example.com" />
         </InputGroup>
-      </Item>
+      </Part>
 
-      <Item name="textarea">
+      <Part name="textarea">
         <Textarea placeholder="Write a note" className="max-w-sm" />
-      </Item>
+      </Part>
 
-      <Item name="number-field">
+      <Part name="number-field">
         <NumberField
           aria-label="Glasses"
           decrementLabel="One less glass"
@@ -180,9 +157,9 @@ export function Showcase() {
           min={0}
           max={20}
         />
-      </Item>
+      </Part>
 
-      <Item name="checkbox">
+      <Part name="checkbox">
         <div className="flex flex-col gap-3">
           <Label className="gap-3">
             <Checkbox defaultChecked /> Drink water
@@ -194,25 +171,25 @@ export function Showcase() {
             <Checkbox defaultChecked="indeterminate" /> Stretch (partial)
           </Label>
         </div>
-      </Item>
+      </Part>
 
-      <Item name="switch">
+      <Part name="switch">
         <div className="flex items-center gap-3">
           <Switch id="demo-switch" checked={notify} onCheckedChange={setNotify} />
           <Label htmlFor="demo-switch">Email me when something changes</Label>
         </div>
-      </Item>
+      </Part>
 
-      <Item name="labeled-switch">
+      <Part name="labeled-switch">
         <LabeledSwitch
           name="Publish the article"
           label={{ on: 'Published', off: 'Draft' }}
           checked={published}
           onChange={setPublished}
         />
-      </Item>
+      </Part>
 
-      <Item name="radio-group">
+      <Part name="radio-group">
         <RadioGroup aria-label="Habit type" defaultValue="check">
           <Label className="gap-3">
             <Radio value="check" /> Check off
@@ -221,9 +198,9 @@ export function Showcase() {
             <Radio value="count" /> Count
           </Label>
         </RadioGroup>
-      </Item>
+      </Part>
 
-      <Item name="toggle-group">
+      <Part name="toggle-group">
         <ToggleGroup aria-label="Days" defaultValue={['mon', 'wed']}>
           {['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => (
             <Toggle key={d} value={d} aria-label={d} className="uppercase">
@@ -231,9 +208,9 @@ export function Showcase() {
             </Toggle>
           ))}
         </ToggleGroup>
-      </Item>
+      </Part>
 
-      <Item name="select">
+      <Part name="select">
         <Select value={role} onValueChange={(v) => setRole(String(v))}>
           <SelectTrigger aria-label="Role" className="w-48">
             <SelectValue />
@@ -244,9 +221,9 @@ export function Showcase() {
             <SelectItem value="admin">Admin</SelectItem>
           </SelectContent>
         </Select>
-      </Item>
+      </Part>
 
-      <Item name="combobox">
+      <Part name="combobox">
         <div className="w-full max-w-xs">
           <Combobox
             label="Service"
@@ -256,17 +233,17 @@ export function Showcase() {
             onChange={setService}
           />
         </div>
-      </Item>
+      </Part>
 
-      <Item name="calendar">
+      <Part name="calendar">
         <Calendar />
-      </Item>
+      </Part>
 
-      <Item name="date-picker">
+      <Part name="date-picker">
         <DatePicker placeholder="Due date" value={due} onChange={setDue} className="max-w-xs" />
-      </Item>
+      </Part>
 
-      <Item name="dialog">
+      <Part name="dialog">
         <Button variant="secondary" onClick={() => setOpen(true)}>
           Open dialog
         </Button>
@@ -284,9 +261,9 @@ export function Showcase() {
             </div>
           </DialogContent>
         </Dialog>
-      </Item>
+      </Part>
 
-      <Item name="drawer">
+      <Part name="drawer">
         <Drawer>
           <DrawerTrigger render={<Button variant="outline" />}>Open drawer</DrawerTrigger>
           <DrawerContent>
@@ -297,9 +274,9 @@ export function Showcase() {
             <DrawerClose render={<Button />}>Done</DrawerClose>
           </DrawerContent>
         </Drawer>
-      </Item>
+      </Part>
 
-      <Item name="popover">
+      <Part name="popover">
         <Popover>
           <PopoverTrigger render={<Button variant="outline" />}>Show details</PopoverTrigger>
           <PopoverContent>
@@ -309,9 +286,9 @@ export function Showcase() {
             </PopoverHeader>
           </PopoverContent>
         </Popover>
-      </Item>
+      </Part>
 
-      <Item name="tooltip">
+      <Part name="tooltip">
         <Tooltip>
           <TooltipTrigger render={<Button variant="outline" size="icon" />}>
             <MailIcon />
@@ -324,9 +301,9 @@ export function Showcase() {
           </TooltipTrigger>
           <TooltipContent>Copy the link</TooltipContent>
         </Tooltip>
-      </Item>
+      </Part>
 
-      <Item name="tabs">
+      <Part name="tabs">
         <Tabs defaultValue="today" className="w-full max-w-sm">
           <TabsList aria-label="Range">
             <TabsTab value="today">Today</TabsTab>
@@ -337,9 +314,9 @@ export function Showcase() {
           <TabsPanel value="week">This week.</TabsPanel>
           <TabsPanel value="month">This month.</TabsPanel>
         </Tabs>
-      </Item>
+      </Part>
 
-      <Item name="pagination">
+      <Part name="pagination">
         <Pagination>
           <PaginationContent>
             <PaginationItem>
@@ -361,9 +338,9 @@ export function Showcase() {
             </PaginationItem>
           </PaginationContent>
         </Pagination>
-      </Item>
+      </Part>
 
-      <Item name="table">
+      <Part name="table">
         <Table>
           <TableHeader>
             <TableRow>
@@ -385,9 +362,9 @@ export function Showcase() {
             </TableRow>
           </TableBody>
         </Table>
-      </Item>
+      </Part>
 
-      <Item name="progress">
+      <Part name="progress">
         <Progress value={60} className="max-w-sm">
           <ProgressLabel>Daily completion</ProgressLabel>
           <ProgressValue />
@@ -395,9 +372,9 @@ export function Showcase() {
             <ProgressIndicator />
           </ProgressTrack>
         </Progress>
-      </Item>
+      </Part>
 
-      <Item name="meter">
+      <Part name="meter">
         <Meter value={3} min={0} max={8} className="max-w-sm">
           <MeterLabel>Glasses of water</MeterLabel>
           <MeterValue />
@@ -405,9 +382,9 @@ export function Showcase() {
             <MeterIndicator />
           </MeterTrack>
         </Meter>
-      </Item>
+      </Part>
 
-      <Item name="skeleton">
+      <Part name="skeleton">
         <div className="flex w-full max-w-sm items-center gap-3">
           <Skeleton className="size-10 rounded-full" />
           <div className="flex flex-1 flex-col gap-2">
@@ -415,22 +392,22 @@ export function Showcase() {
             <Skeleton className="h-3 w-1/2" />
           </div>
         </div>
-      </Item>
+      </Part>
 
-      <Item name="skeleton-text">
+      <Part name="skeleton-text">
         <div className="w-full max-w-sm">
           <SkeletonText lines={3} />
         </div>
-      </Item>
+      </Part>
 
-      <Item name="toast">
+      <Part name="toast">
         <Button variant="secondary" onClick={() => toast.success?.('Saved') ?? toast('Saved')}>
           Show toast
         </Button>
         <Button variant="outline" onClick={() => toast.error?.('Could not save') ?? toast('Could not save')}>
           Show error
         </Button>
-      </Item>
-    </>
+      </Part>
+    </Needs>
   )
 }

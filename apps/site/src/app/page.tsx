@@ -1,13 +1,14 @@
 import { VISUAL_STYLES, isStyleId } from '@tetsustudio/tokens'
-import { CopyCommand } from '@/components/copy-command'
+import { CommandLine } from '@/components/copy-command'
+import { Finder } from '@/components/finder'
 import { ModeButton, ViewLink, ViewTitle } from '@/components/frame-controls'
 import { LeafHead } from '@/components/leaf-head'
-import { Names } from '@/components/names'
 import { Showcase } from '@/components/showcase'
 import { Strips } from '@/components/strips'
 import { PARTS, viewScript } from '@/lib/parts'
 import { reach } from '@/lib/reach'
 import { ALL_STYLES } from '@/lib/styles'
+import registry from '../../registry.json'
 
 const PACKAGES = [
   {
@@ -35,6 +36,14 @@ const PACKAGES = [
     what: 'A client and React components that list and show the Markdown articles of the Tetsu wiki service.',
   },
 ]
+
+// The other parts that the registry installs with each one: "button", from the address of its file.
+const NEEDS = Object.fromEntries(
+  registry.items.map((item) => [
+    item.name,
+    (item.registryDependencies ?? []).map((address) => address.replace(/^.*\/|\.json$/g, '')).join(', '),
+  ]),
+)
 
 const ABOUT = Object.fromEntries(
   ALL_STYLES.map((id) => [id, isStyleId(id) ? VISUAL_STYLES[id].description.en : 'Gallery theme from style.tetsustudio.com.']),
@@ -103,11 +112,11 @@ export default function Home() {
 
       <main className="leaf">
         <LeafHead about={ABOUT} />
-        <Names />
+        <Finder />
         <script dangerouslySetInnerHTML={{ __html: markScript }} />
 
         <div className="scroll" data-scroller tabIndex={-1}>
-          <Showcase />
+          <Showcase needs={NEEDS} />
 
           <div id="start" className="page page-start site">
             <h2 data-view-title tabIndex={-1}>
@@ -122,16 +131,16 @@ export default function Home() {
             <ol>
               <li>
                 <span>1. Add the theme (Tailwind v4 app with shadcn set up)</span>
-                <CopyCommand command="npx shadcn@latest add https://library.tetsustudio.com/r/tetsu-theme.json" />
+                <CommandLine command="npx shadcn@latest add https://library.tetsustudio.com/r/tetsu-theme.json" />
               </li>
               <li>
                 <span>2. Pick a style on the html element</span>
-                <CopyCommand command={'<html data-style="tetsu" class="dark">'} />
+                <CommandLine command={'<html data-style="tetsu" class="dark">'} />
               </li>
               <li>
                 <span>3. Add components, or a gallery theme</span>
-                <CopyCommand command="npx shadcn@latest add https://library.tetsustudio.com/r/button.json" />
-                <CopyCommand command="@import '@tetsustudio/tokens/themes/vidrio.css';" />
+                <CommandLine command="npx shadcn@latest add https://library.tetsustudio.com/r/button.json" />
+                <CommandLine command="@import '@tetsustudio/tokens/themes/vidrio.css';" />
               </li>
             </ol>
           </div>
@@ -145,7 +154,7 @@ export default function Home() {
                 One block, seven app structures (docked, floating, inset, bare, rail, dock, topnav) keyed on{' '}
                 <code>&lt;html data-shell&gt;</code>. Navigation, current path, link component and header slot come in as props.
               </p>
-              <CopyCommand command="npx shadcn@latest add https://library.tetsustudio.com/r/app-shell.json" />
+              <CommandLine command="npx shadcn@latest add https://library.tetsustudio.com/r/app-shell.json" />
               <a href="/app-shell">Open the live demo</a>
             </div>
             <div id="packages">
@@ -156,7 +165,7 @@ export default function Home() {
                 <article key={p.name}>
                   <a href={`https://www.npmjs.com/package/${p.name}`}>{p.name}</a>
                   <p>{p.what}</p>
-                  <CopyCommand command={`npm install ${p.name}`} />
+                  <CommandLine command={`npm install ${p.name}`} />
                 </article>
               ))}
             </div>

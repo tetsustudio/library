@@ -7,7 +7,9 @@ import { goTo, useView } from '@/lib/view-store'
 
 // A link to a view of the page: a part, a cover, or all the parts when `to` is empty. A plain link for the
 // browser (new tab, copy the address, no JavaScript); a normal press changes the view without loading the page.
-export function ViewLink({ to, onClick, ...props }: { to: string } & Omit<ComponentProps<'a'>, 'href'>) {
+// `onOpen` runs right before the view changes, and not when the link opens elsewhere.
+type ViewLinkProps = { to: string; onOpen?: () => void } & Omit<ComponentProps<'a'>, 'href' | 'onClick'>
+export function ViewLink({ to, onOpen, ...props }: ViewLinkProps) {
   const { anchor } = useView()
   return (
     <a
@@ -15,9 +17,9 @@ export function ViewLink({ to, onClick, ...props }: { to: string } & Omit<Compon
       href={to ? `#${to}` : '/'}
       aria-current={to && to === anchor ? 'page' : undefined}
       onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-        onClick?.(event)
-        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
         event.preventDefault()
+        onOpen?.()
         goTo(to)
       }}
       // The script before paint marks the open one.
