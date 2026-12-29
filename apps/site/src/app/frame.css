@@ -1008,6 +1008,16 @@ html:not([data-view]) .names .all {
     font-size: calc(var(--site-rem) * 0.875);
     line-height: 1.35;
   }
+  /* The two styles with the widest letters. Smaller here, so that the head keeps its height and the part its place. */
+  @container (max-width: 560px) {
+    html[data-style='escritorio'] .leaf-head {
+      --head: 2.027;
+    }
+    html:is([data-style='escritorio'], [data-style='consola']) .leaf-head p {
+      font-size: calc(var(--site-rem) * 0.8125);
+      line-height: 1.25;
+    }
+  }
   .spot {
     padding-block: 32px;
   }

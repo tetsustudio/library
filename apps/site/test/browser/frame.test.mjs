@@ -317,6 +317,24 @@ test('a style keeps the part in view in its place', async (t) => {
   }
 })
 
+// The part stays still while the style passes under it (DSN-01). The styles with a smaller root draw a smaller part,
+// so what is compared is where its place starts, right under the name of the style.
+for (const size of [[360, 740], [375, 812], [390, 664], [390, 844], [430, 932], [600, 844], [1440, 900]]) {
+  test(`${size.join('x')}: no style moves the open part`, async (t) => {
+    const page = await openPage(t, site, { size, path: '/#calendar' })
+    const top = () => page.locator('#calendar').evaluate((node) => Math.round(node.getBoundingClientRect().top))
+    const first = await top()
+    const moved = {}
+    for (const id of ALL_STYLES) {
+      await strip(page, id).click()
+      await worn(page, id)
+      const now = await top()
+      if (now !== first) moved[id] = now - first
+    }
+    assert.deepEqual(moved, {})
+  })
+}
+
 // A layer of a part lives outside of the leaf: it must not stay over the next view.
 const LAYERS = [
   ['dialog', (page) => page.getByRole('button', { name: 'Open dialog' }).click(), '[role=dialog]'],
