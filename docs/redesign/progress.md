@@ -11,7 +11,7 @@ Tick a slice only after its checks were seen passing, and write its commits next
 - [x] s2 Fixes that ship alone: parts, packages, copy and phone width (F8 to F11), base measurements, docs commit. Commits a88de9b, 3d32d34, 154fb62, eb61282, 3872278 and the docs commit. Evidence: 15 of 15 browser checks, 22 of 22 site tests; see Log
 - [x] s3 Foundation: frame tokens, fonts, covers, strips, phone lips, views by address. Commit "feat(site): show the library as a fan of styles". Evidence: 56 of 56 browser checks twice, 33 of 33 site tests; see Log
 - [x] s4 All parts, one part and the finder. Commit "feat(site): find, open and copy each part". Evidence: the 29 parts open by every name and copy their exact command, 84 of 84 browser checks and 37 of 37 site tests; see Log
-- [ ] s5 Start, App shell and Packages covers, and Not found
+- [x] s5 Start, App shell and Packages covers, and Not found. Commit "feat(site): open the covers and give lost addresses a page". Evidence: every line of the three covers copies its exact text, an unknown address answers 404 inside the fan, 111 of 111 browser checks and 38 of 38 site tests; see Log
 - [ ] s6 Shell demo
 - [ ] s7 Remove the old shell, full checks and defect report
 
@@ -36,10 +36,10 @@ Paths are relative to `apps/site/src/`.
 | F12 | The style picker scrolls away and shows only ids | `app/page.tsx:28-33` | s3 | fixed (s3) |
 | F13 | The home has no `main` landmark | `app/page.tsx:27` | s3 | fixed (s3) |
 | F14 | No index and no search | `app/page.tsx` | s4 | fixed (s4) |
-| F15 | 23 of 33 commands are cut before the component's name | `components/copy-command.tsx:10` | s4, s5 | fixed for the parts (s4); the pages of the covers get their final layout in s5 |
-| F16 | Copy buttons are 16 px and do not say what they copy | `components/copy-command.tsx:11-14` | s4, s5 | fixed for the parts (s4); the pages of the covers get their final layout in s5 |
-| F17 | Not found is Next.js's own page, without a way back | no `app/not-found.tsx` | s5 | open |
-| F18 | Footer links look like plain text | `app/page.tsx:105-108` | s5 | open |
+| F15 | 23 of 33 commands are cut before the component's name | `components/copy-command.tsx:10` | s4, s5 | fixed (s4 the parts, s5 the covers) |
+| F16 | Copy buttons are 16 px and do not say what they copy | `components/copy-command.tsx:11-14` | s4, s5 | fixed (s4 the parts, s5 the covers) |
+| F17 | Not found is Next.js's own page, without a way back | no `app/not-found.tsx` | s5 | fixed (s5) |
+| F18 | Footer links look like plain text | `app/page.tsx:105-108` | s5 | fixed (s5) |
 | F19 | The shell demo is empty, so shells cannot be compared | `app/app-shell/page.tsx:89-98` | s6 | open |
 | F20 | On a phone the demo's lists squeeze "Acme" to "Ac..." | `app/app-shell/page.tsx:68-86` | s6 | open |
 
@@ -60,6 +60,8 @@ Run `node test/browser/measure.mjs` in `apps/site` on a production build. Median
 | s3, the frame | `/app-shell` | 484 KB in 17 requests (scripts 228, fonts 227) | 0.78 s (0.77 to 0.79) |
 | s4, the parts | `/` | 653 KB in 40 requests (scripts 313, fonts 294) | 1.00 s (0.92 to 1.01) |
 | s4, the parts | `/app-shell` | 485 KB in 18 requests (scripts 228, fonts 227) | 0.77 s (0.76 to 0.78) |
+| s5, the covers | `/` | 654 KB in 41 requests (scripts 314, fonts 294) | 0.86 s (0.85 to 0.87) |
+| s5, the covers | `/app-shell` | 496 KB in 21 requests (scripts 237, fonts 227) | 0.76 s (0.76 to 0.77) |
 
 s3 makes more requests on `/`: the 20 small font files of the strips, one per family. The page still weighs 8 % less,
 because only Golos Text and Inter are preloaded now, and it paints sooner.
@@ -163,3 +165,28 @@ For the next slices:
 
 - `CommandLine` and `.line` already give the pages of the covers a whole command and a text button. s5 sets their final place.
 - The route announcer of Next.js has `role="alert"` too: look for `.note` to count failed copies.
+
+### s5, 2026-12-29
+
+- `src/components/fan.tsx` is the frame (covers, strips, finder and the scripts before paint), `covers.tsx` holds the pages of Start, App shell and
+  Packages, and `page.tsx` and `not-found.tsx` only fill the fan. In `frame.css`, `.wide` and `.alone .copy` share the full-width button of a part.
+- `test/browser/covers.test.mjs` ran first on the build of s4: 17 of 27 failed. Now each cover opens by its address, by its links and with Back,
+  each command is whole and copies the text of commit f2bdd55, and a failed copy says so on each line, at 1440x900, 390x844 and 390x664.
+- Not found: status 404, its own title, 23 styles in light and dark at the six sizes, and seven ways out, by press, by search and without JavaScript.
+  A strip there changes the style and stays, because there is nothing to go back to. A saved style and dark mode are there from the first paint.
+- Bug found and fixed: with the list scrolled, a strip pressed on a cover came back to another place when the style changed the height of the parts.
+- Screenshots compared with `start`, `copy-failed-start`, `app-shell`, `packages` and `not-found` at both sizes: the leaf is the same. What differs is the
+  vertical text of the frame by a pixel or a few (see s3), the ground of the failed button on a phone, which the approved shot shows as if a mouse were
+  over it, and MIT, which on a phone is now in line with its links.
+- Typecheck and tests of the whole repo pass, and so does the site build. Nothing changed in `packages/` or `registry/`.
+
+Tests changed:
+
+- `test/browser/home.test.mjs` failed once in a full run: a toast spends its first frame above the window, and the check read it then. `assertInside`
+  now waits until the box stops, with `settled`, which moved from `parts.test.mjs` to `site.mjs`. What it asserts is the same.
+- `openPage` has `missing`, for an address whose own 404 is the only error allowed in the console.
+
+For the next slices:
+
+- Links to a view are now `/#calendar`, not `#calendar`, so they also work outside of `/`. `goTo` loads the page when it is not on `/`.
+- `viewOf` only speaks of `/`. Any other address with this frame is `LOST`. The shell demo does not use the view store: if s6 does, look at `atHome`.

@@ -4,7 +4,8 @@ import { useLayoutEffect, useRef } from 'react'
 import { isAfter, useStyle } from '@/lib/style-store'
 
 // The name and the description of the style, and the ground that enters from the side of its strip.
-export function LeafHead({ about }: { about: Record<string, string> }) {
+// Without descriptions it is only the ground.
+export function LeafHead({ about }: { about?: Record<string, string> }) {
   const { shown, before } = useStyle()
   const sheet = useRef<HTMLDivElement>(null)
 
@@ -18,10 +19,17 @@ export function LeafHead({ about }: { about: Record<string, string> }) {
     return () => entry?.cancel()
   }, [shown, before])
 
-  return (
-    <div className="leaf-head">
+  const ground = (
+    <>
       <div className="ground" data-strip={before} />
       <div ref={sheet} className="ground sheet" />
+    </>
+  )
+  if (!about) return ground
+
+  return (
+    <div className="leaf-head">
+      {ground}
       {/* The script before paint writes the saved style in both. */}
       <h2 data-style-name suppressHydrationWarning>
         {shown}

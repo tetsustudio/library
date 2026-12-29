@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { moveFocus } from '@/lib/focus'
-import { HOME, viewOf, type View } from '@/lib/parts'
+import { HOME, LOST, viewOf, type View } from '@/lib/parts'
 
 // What the open leaf shows. The address decides, <html data-view data-anchor> says it to the styles, and the
 // components read it here. Nothing is built or thrown away when it changes: the parts are only hidden.
@@ -10,7 +10,10 @@ let lastAnchor = ''
 let homeTop = 0
 const listeners = new Set<() => void>()
 
-const current = () => (view ??= viewOf(location.hash))
+// The views live in `/`. Any other page with this frame is the one of an address that does not exist.
+const atHome = () => location.pathname === '/'
+const addressed = () => (atHome() ? viewOf(location.hash) : LOST)
+const current = () => (view ??= addressed())
 export const useView = () => useSyncExternalStore(subscribe, current, () => HOME)
 
 function subscribe(listener: () => void) {
@@ -29,11 +32,12 @@ function subscribe(listener: () => void) {
 }
 
 // Back, Forward, and an address written by hand.
-const onAddress = () => show(viewOf(location.hash))
+const onAddress = () => show(addressed())
 
 const addressOf = (anchor: string) => (anchor ? `#${anchor}` : location.pathname)
 
 export function goTo(anchor: string) {
+  if (!atHome()) return location.assign(anchor ? `/#${anchor}` : '/')
   if (location.hash.slice(1) !== anchor) history.pushState(null, '', addressOf(anchor))
   show(viewOf(anchor), true)
 }

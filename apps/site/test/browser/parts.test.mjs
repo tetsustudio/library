@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { OTHER_NAMES, PARTS } from '../../src/lib/parts.ts'
 import { ALL_STYLES } from '../../src/lib/styles.ts'
-import { BASE, focused, openPage, openSite, sideways, strip, worn } from './site.mjs'
+import { BASE, focused, openPage, openSite, settled, sideways, strip, worn } from './site.mjs'
 
 const LAPTOP = [1440, 900]
 const PHONE = [390, 844]
@@ -18,15 +18,6 @@ const open = (t, options) => openPage(t, site, options)
 // about:blank has no clipboard.
 const deny = () =>
   navigator.clipboard && (navigator.clipboard.writeText = () => Promise.reject(new DOMException('Denied', 'NotAllowedError')))
-// Until it stops: a drawer comes from under the window.
-const settled = (locator) =>
-  locator.evaluate(async (node) => {
-    const place = () => JSON.stringify(node.getBoundingClientRect())
-    for (let last, now = place(); now !== last; now = place()) {
-      last = now
-      await new Promise((done) => setTimeout(done, 100))
-    }
-  })
 const part = (page, name) => page.locator(`.piece[id="${name}"]`)
 const field = (page) => page.getByRole('textbox', { name: 'Find a component' })
 const finderButton = (page) => page.getByRole('button', { name: 'Find a component' })

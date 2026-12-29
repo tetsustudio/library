@@ -14,7 +14,7 @@ export function ViewLink({ to, onOpen, ...props }: ViewLinkProps) {
   return (
     <a
       {...props}
-      href={to ? `#${to}` : '/'}
+      href={to ? `/#${to}` : '/'}
       aria-current={to && to === anchor ? 'page' : undefined}
       onClick={(event: MouseEvent<HTMLAnchorElement>) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return

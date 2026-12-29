@@ -47,8 +47,9 @@ export async function openSite() {
   }
 }
 
-// A page at that size, a phone if it is narrow, which fails its test on any error in the console.
-export async function openPage(t, site, { size: [width, height] = [1440, 900], path = '/', init, ...options } = {}) {
+// A page at that size, a phone if it is narrow, which fails its test on any error in the console. `missing` is for
+// an address that does not exist: the browser writes its 404 there, and only that one is expected.
+export async function openPage(t, site, { size: [width, height] = [1440, 900], path = '/', missing, init, ...options } = {}) {
   const phone = width < 480
   const context = await site.browser.newContext({
     viewport: { width, height },
@@ -63,7 +64,10 @@ export async function openPage(t, site, { size: [width, height] = [1440, 900], p
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(String(error)))
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
+  page.on('console', (message) => {
+    if (message.type() !== 'error' || (missing && message.location().url === BASE + path)) return
+    errors.push(message.text())
+  })
   t.after(async () => {
     await context.close()
     assert.deepEqual(errors, [])
@@ -77,3 +81,12 @@ export const strip = (page, id) => page.getByRole('radio', { name: id, exact: tr
 export const worn = (page, id) => page.waitForFunction((id) => document.documentElement.dataset.style === id, id)
 export const focused = (page) => page.evaluate(() => (document.activeElement === document.body ? 'BODY' : document.activeElement.textContent))
 export const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+// Until it stops: a drawer comes from under the window, and the first frame of a toast is above it.
+export const settled = (locator) =>
+  locator.evaluate(async (node) => {
+    const place = () => JSON.stringify(node.getBoundingClientRect())
+    for (let last, now = place(); now !== last; now = place()) {
+      last = now
+      await new Promise((done) => setTimeout(done, 100))
+    }
+  })

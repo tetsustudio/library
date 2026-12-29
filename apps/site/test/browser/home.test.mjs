@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
-import { BASE, openSite } from './site.mjs'
+import { BASE, openSite, settled } from './site.mjs'
 
 // As phones, not as narrow windows: there, content that is too wide also widens what fixed layers measure.
 const PHONES = [
@@ -38,8 +38,7 @@ const sidewaysScroll = (page) =>
 
 async function assertInside(locator, { width, height }, what) {
   await locator.waitFor()
-  // Wait for the opening motion to end.
-  await locator.evaluate((node) => Promise.allSettled(node.getAnimations({ subtree: true }).map((a) => a.finished)))
+  await settled(locator)
   const box = await locator.boundingBox()
   const inside = box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height
   assert.ok(inside, `${what} at ${width}x${height}: ${JSON.stringify(box)}`)

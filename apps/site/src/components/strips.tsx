@@ -22,10 +22,11 @@ export function Strips({ children }: { children?: ReactNode }) {
     if (row.current) reach(row.current, calm ? 'instant' : 'smooth')
   }, [chosen])
 
-  // Also when it is the chosen one already: on a cover, pressing a strip goes back to the parts.
+  // Also when it is the chosen one already: on a cover, pressing a strip goes back to the parts. It leaves first,
+  // so that the style finds the list open and keeps the reader's place in it.
   function choose(id: string) {
-    chooseStyle(id)
     leaveCover()
+    chooseStyle(id)
   }
 
   function onKeyDown(event: KeyboardEvent) {

@@ -116,7 +116,7 @@ export function findParts(query: string): Match[] | null {
 }
 
 // The address decides what the open leaf shows: `/` all the parts, `/#calendar` one part, and the covers.
-export type ViewName = 'home' | 'part' | 'start' | 'back'
+export type ViewName = 'home' | 'part' | 'start' | 'back' | 'lost'
 export interface View {
   name: ViewName
   // What follows the # in the address; empty on the home.
@@ -126,6 +126,8 @@ export interface View {
 
 const SITE = 'Tetsu library'
 export const HOME: View = { name: 'home', anchor: '', title: SITE }
+// An address that does not exist, whatever follows its #.
+export const LOST: View = { name: 'lost', anchor: '', title: `Not found · ${SITE}` }
 const COVERS: Record<string, View> = {
   start: { name: 'start', anchor: 'start', title: `Start · ${SITE}` },
   'app-shell': { name: 'back', anchor: 'app-shell', title: `App shell · ${SITE}` },
@@ -146,3 +148,4 @@ export const viewScript = `(() => {
     : new Map(${JSON.stringify(Object.values(COVERS).map((c) => [c.anchor, c.name]))}).get(anchor)
   if (view) Object.assign(document.documentElement.dataset, { view, anchor })
 })()`
+export const lostScript = `document.documentElement.dataset.view = '${LOST.name}'`

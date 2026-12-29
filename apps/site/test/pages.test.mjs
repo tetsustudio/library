@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
+import { PARTS } from '../src/lib/parts.ts'
 import { ALL_STYLES } from '../src/lib/styles.ts'
 
 // The pages as the last `npm run build` wrote them, like public/r in registry.test.mjs.
@@ -45,4 +46,12 @@ test('every published package is listed with its install command, and nothing el
   const listed = [...page('index').matchAll(/<code[^>]*>npm install ([^<]+)<\/code>/g)].map(([, name]) => name)
   assert.ok(published.length > 0)
   assert.deepEqual(listed.toSorted(), published.toSorted())
+})
+
+test('an address that does not exist has the site around it: the strips, the names and the covers', () => {
+  const html = page('_not-found')
+  assert.match(html, /<title>Not found · Tetsu library<\/title>/)
+  assert.match(html, /There is no page here\./)
+  assert.equal(html.match(/role="radio"/g)?.length, ALL_STYLES.length)
+  for (const anchor of [...PARTS, 'start', 'app-shell', 'packages']) assert.ok(html.includes(`href="/#${anchor}"`), anchor)
 })
