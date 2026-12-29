@@ -4,20 +4,25 @@ import { useEffect, useState } from 'react'
 import { MoonIcon, SunIcon } from 'lucide-react'
 import { VISUAL_STYLES, isStyleId } from '@tetsustudio/tokens'
 import { Button } from '@/components/ui/button'
-import { ALL_STYLES, GALLERY, MODE_KEY, STYLE_KEY } from '@/lib/styles'
+import { ALL_STYLES, GALLERY, MODE_KEY, STYLE_KEY, themeHref } from '@/lib/styles'
 
 function apply(style: string, mode: string) {
   const root = document.documentElement
   root.dataset.style = style
   root.classList.toggle('dark', mode === 'dark')
+  const href = themeHref(style)
   let link = document.getElementById('theme-css') as HTMLLinkElement | null
-  if (!link) {
-    link = document.createElement('link')
-    link.id = 'theme-css'
-    link.rel = 'stylesheet'
-    document.head.appendChild(link)
+  if (!href) {
+    link?.remove()
+  } else {
+    if (!link) {
+      link = document.createElement('link')
+      link.id = 'theme-css'
+      link.rel = 'stylesheet'
+      document.head.appendChild(link)
+    }
+    link.href = href
   }
-  link.href = GALLERY.has(style) ? `/themes/${style}.css` : ''
   loadStyleFonts(style)
 }
 

@@ -7,6 +7,9 @@ export const GALLERY = new Set<string>(GALLERY_THEMES)
 export const STYLE_KEY = 'library-style'
 export const MODE_KEY = 'library-mode'
 
+// Only gallery themes have a stylesheet of their own; the app styles come with the tokens.
+export const themeHref = (style: string) => (GALLERY.has(style) ? `/themes/${style}.css` : null)
+
 // Runs before paint so the page never flashes the default style.
 export const bootScript = `(() => {
   try {
@@ -15,10 +18,12 @@ export const bootScript = `(() => {
     const root = document.documentElement
     root.dataset.style = style
     root.classList.toggle('dark', mode === 'dark')
-    const link = document.createElement('link')
-    link.id = 'theme-css'
-    link.rel = 'stylesheet'
-    link.href = '/themes/' + style + '.css'
-    document.head.appendChild(link)
+    if (${JSON.stringify(GALLERY_THEMES)}.includes(style)) {
+      const link = document.createElement('link')
+      link.id = 'theme-css'
+      link.rel = 'stylesheet'
+      link.href = '/themes/' + style + '.css'
+      document.head.appendChild(link)
+    }
   } catch {}
 })()`
