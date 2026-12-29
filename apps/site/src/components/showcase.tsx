@@ -1,17 +1,16 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
-import { MailIcon, SearchIcon } from 'lucide-react'
+import { useState } from 'react'
+import { CopyIcon, MailIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
-import { Meter, MeterLabel, MeterTrack, MeterIndicator, MeterValue } from '@/components/ui/meter'
 import { NumberField } from '@/components/ui/number-field'
-import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from '@/components/ui/progress'
 import { Radio, RadioGroup } from '@/components/ui/radio-group'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs'
 import { Toggle, ToggleGroup } from '@/components/ui/toggle-group'
 import { Calendar } from '@/components/ui/calendar'
+import { Combobox } from '@/components/ui/combobox'
 import {
   Command,
   CommandEmpty,
@@ -20,6 +19,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
@@ -31,6 +31,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
+import { LabeledSwitch } from '@/components/ui/labeled-switch'
 import {
   Pagination,
   PaginationContent,
@@ -49,48 +50,83 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
+import { SkeletonText } from '@/components/ui/skeleton-text'
 import { Switch } from '@/components/ui/switch'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
-import { CopyCommand } from './copy-command'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Needs, Part } from './part'
+import { MeterSample, ProgressSample, SkeletonSample, TableSample } from './samples'
 
-function Item({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <section id={name} className="flex flex-col gap-4 rounded-lg border border-border p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="font-heading text-lg font-semibold">{name}</h3>
-        <a className="font-mono text-xs text-muted-foreground hover:text-foreground" href={`/r/${name}.json`}>
-          /r/{name}.json
-        </a>
-      </div>
-      <div className="flex min-h-24 flex-wrap items-center gap-3">{children}</div>
-      <CopyCommand command={`npx shadcn@latest add https://library.tetsustudio.com/r/${name}.json`} />
-    </section>
-  )
-}
+const SERVICES = [
+  { value: 'storage', label: 'Storage' },
+  { value: 'mail', label: 'Mail' },
+  { value: 'payments', label: 'Payments' },
+  { value: 'notifications', label: 'Notifications' },
+  { value: 'speech', label: 'Speech' },
+]
 
-export function Showcase() {
+// The 29 parts, in the order of PARTS. `needs` says what the registry installs along with each one.
+export function Showcase({ needs }: { needs: Record<string, string> }) {
   const [role, setRole] = useState('editor')
   const [open, setOpen] = useState(false)
   const [notify, setNotify] = useState(true)
+  const [published, setPublished] = useState(true)
+  const [service, setService] = useState('')
+  const [due, setDue] = useState('')
 
   return (
-    <div className="grid gap-5 md:grid-cols-2">
-      <Item name="button">
+    <Needs value={needs}>
+      <Part name="button">
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
         <Button variant="outline">Outline</Button>
         <Button variant="ghost">Ghost</Button>
         <Button variant="destructive">Delete</Button>
-      </Item>
+      </Part>
 
-      <Item name="input">
+      <Part name="dropdown-menu">
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="outline" />}>Open menu</DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem>Profile</DropdownMenuItem>
+            <DropdownMenuItem>Settings</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive">Delete account</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </Part>
+
+      <Part name="command">
+        <div className="w-full max-w-sm overflow-hidden rounded-lg border border-border">
+          <Command onAction={(value) => toast(`Command: ${String(value)}`)}>
+            <CommandInput aria-label="Search commands" placeholder="Search commands…" />
+            <CommandList>
+              <CommandGroup heading="Project">
+                <CommandItem value="new">New project</CommandItem>
+                <CommandItem value="import">Import</CommandItem>
+              </CommandGroup>
+              <CommandGroup heading="Account">
+                <CommandItem value="billing">Billing</CommandItem>
+              </CommandGroup>
+            </CommandList>
+            <CommandEmpty>No results.</CommandEmpty>
+          </Command>
+        </div>
+      </Part>
+
+      <Part name="label">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="demo-name">Name</Label>
+          <Input id="demo-name" placeholder="Ada Lovelace" className="max-w-xs" />
+        </div>
+      </Part>
+
+      <Part name="input">
         <Input placeholder="Email address" type="email" className="max-w-xs" />
-      </Item>
+      </Part>
 
-      <Item name="input-group">
+      <Part name="input-group">
         <InputGroup className="max-w-xs">
           <InputGroupAddon>
             <SearchIcon />
@@ -103,27 +139,24 @@ export function Showcase() {
           </InputGroupAddon>
           <InputGroupInput placeholder="you@example.com" />
         </InputGroup>
-      </Item>
+      </Part>
 
-      <Item name="textarea">
+      <Part name="textarea">
         <Textarea placeholder="Write a note" className="max-w-sm" />
-      </Item>
+      </Part>
 
-      <Item name="label">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="demo-name">Name</Label>
-          <Input id="demo-name" placeholder="Ada Lovelace" className="max-w-xs" />
-        </div>
-      </Item>
+      <Part name="number-field">
+        <NumberField
+          aria-label="Glasses"
+          decrementLabel="One less glass"
+          incrementLabel="One more glass"
+          defaultValue={3}
+          min={0}
+          max={20}
+        />
+      </Part>
 
-      <Item name="switch">
-        <div className="flex items-center gap-3">
-          <Switch id="demo-switch" checked={notify} onCheckedChange={setNotify} />
-          <Label htmlFor="demo-switch">Email me when something changes</Label>
-        </div>
-      </Item>
-
-      <Item name="checkbox">
+      <Part name="checkbox">
         <div className="flex flex-col gap-3">
           <Label className="gap-3">
             <Checkbox defaultChecked /> Drink water
@@ -135,19 +168,25 @@ export function Showcase() {
             <Checkbox defaultChecked="indeterminate" /> Stretch (partial)
           </Label>
         </div>
-      </Item>
+      </Part>
 
-      <Item name="toggle-group">
-        <ToggleGroup aria-label="Days" defaultValue={['mon', 'wed']}>
-          {['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => (
-            <Toggle key={d} value={d} aria-label={d} className="uppercase">
-              {d[0]}
-            </Toggle>
-          ))}
-        </ToggleGroup>
-      </Item>
+      <Part name="switch">
+        <div className="flex items-center gap-3">
+          <Switch id="demo-switch" checked={notify} onCheckedChange={setNotify} />
+          <Label htmlFor="demo-switch">Email me when something changes</Label>
+        </div>
+      </Part>
 
-      <Item name="radio-group">
+      <Part name="labeled-switch">
+        <LabeledSwitch
+          name="Publish the article"
+          label={{ on: 'Published', off: 'Draft' }}
+          checked={published}
+          onChange={setPublished}
+        />
+      </Part>
+
+      <Part name="radio-group">
         <RadioGroup aria-label="Habit type" defaultValue="check">
           <Label className="gap-3">
             <Radio value="check" /> Check off
@@ -156,66 +195,19 @@ export function Showcase() {
             <Radio value="count" /> Count
           </Label>
         </RadioGroup>
-      </Item>
+      </Part>
 
-      <Item name="tabs">
-        <Tabs defaultValue="today" className="w-full max-w-sm">
-          <TabsList aria-label="Range">
-            <TabsTab value="today">Today</TabsTab>
-            <TabsTab value="week">Week</TabsTab>
-            <TabsTab value="month">Month</TabsTab>
-          </TabsList>
-          <TabsPanel value="today">Today's habits.</TabsPanel>
-          <TabsPanel value="week">This week.</TabsPanel>
-          <TabsPanel value="month">This month.</TabsPanel>
-        </Tabs>
-      </Item>
+      <Part name="toggle-group">
+        <ToggleGroup aria-label="Days" defaultValue={['mon', 'wed']}>
+          {['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => (
+            <Toggle key={d} value={d} aria-label={d} className="uppercase">
+              {d[0]}
+            </Toggle>
+          ))}
+        </ToggleGroup>
+      </Part>
 
-      <Item name="progress">
-        <Progress value={60} className="max-w-sm">
-          <ProgressLabel>Daily completion</ProgressLabel>
-          <ProgressValue />
-          <ProgressTrack>
-            <ProgressIndicator />
-          </ProgressTrack>
-        </Progress>
-      </Item>
-
-      <Item name="meter">
-        <Meter value={3} min={0} max={8} className="max-w-sm">
-          <MeterLabel>Glasses of water</MeterLabel>
-          <MeterValue />
-          <MeterTrack>
-            <MeterIndicator />
-          </MeterTrack>
-        </Meter>
-      </Item>
-
-      <Item name="number-field">
-        <NumberField
-          aria-label="Glasses"
-          decrementLabel="One less glass"
-          incrementLabel="One more glass"
-          defaultValue={3}
-          min={0}
-          max={20}
-        />
-      </Item>
-
-      <Item name="drawer">
-        <Drawer>
-          <DrawerTrigger render={<Button variant="outline" />}>Open drawer</DrawerTrigger>
-          <DrawerContent>
-            <DrawerHeader>
-              <DrawerTitle>New habit</DrawerTitle>
-              <DrawerDescription>A bottom sheet on mobile.</DrawerDescription>
-            </DrawerHeader>
-            <DrawerClose render={<Button />}>Done</DrawerClose>
-          </DrawerContent>
-        </Drawer>
-      </Item>
-
-      <Item name="select">
+      <Part name="select">
         <Select value={role} onValueChange={(v) => setRole(String(v))}>
           <SelectTrigger aria-label="Role" className="w-48">
             <SelectValue />
@@ -226,21 +218,29 @@ export function Showcase() {
             <SelectItem value="admin">Admin</SelectItem>
           </SelectContent>
         </Select>
-      </Item>
+      </Part>
 
-      <Item name="popover">
-        <Popover>
-          <PopoverTrigger render={<Button variant="outline" />}>Show details</PopoverTrigger>
-          <PopoverContent>
-            <PopoverHeader>
-              <PopoverTitle>Deploy</PopoverTitle>
-              <PopoverDescription>Last deploy finished 4 minutes ago.</PopoverDescription>
-            </PopoverHeader>
-          </PopoverContent>
-        </Popover>
-      </Item>
+      <Part name="combobox">
+        <div className="w-full max-w-xs">
+          <Combobox
+            label="Service"
+            placeholder="Find a service"
+            options={SERVICES}
+            value={service}
+            onChange={setService}
+          />
+        </div>
+      </Part>
 
-      <Item name="dialog">
+      <Part name="calendar">
+        <Calendar />
+      </Part>
+
+      <Part name="date-picker">
+        <DatePicker placeholder="Due date" value={due} onChange={setDue} className="max-w-xs" />
+      </Part>
+
+      <Part name="dialog">
         <Button variant="secondary" onClick={() => setOpen(true)}>
           Open dialog
         </Button>
@@ -258,67 +258,62 @@ export function Showcase() {
             </div>
           </DialogContent>
         </Dialog>
-      </Item>
+      </Part>
 
-      <Item name="dropdown-menu">
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" />}>Open menu</DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem>Profile</DropdownMenuItem>
-            <DropdownMenuItem>Settings</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive">Delete account</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </Item>
+      <Part name="drawer">
+        <Drawer>
+          <DrawerTrigger render={<Button variant="outline" />}>Open drawer</DrawerTrigger>
+          <DrawerContent>
+            <DrawerHeader>
+              <DrawerTitle>New habit</DrawerTitle>
+              <DrawerDescription>A bottom sheet on mobile.</DrawerDescription>
+            </DrawerHeader>
+            <DrawerClose render={<Button />}>Done</DrawerClose>
+          </DrawerContent>
+        </Drawer>
+      </Part>
 
-      <Item name="command">
-        <div className="w-full max-w-sm overflow-hidden rounded-lg border border-border">
-          <Command onAction={(value) => toast(`Command: ${String(value)}`)}>
-            <CommandInput aria-label="Search commands" placeholder="Search commands…" />
-            <CommandList>
-              <CommandGroup heading="Project">
-                <CommandItem value="new">New project</CommandItem>
-                <CommandItem value="import">Import</CommandItem>
-              </CommandGroup>
-              <CommandGroup heading="Account">
-                <CommandItem value="billing">Billing</CommandItem>
-              </CommandGroup>
-            </CommandList>
-            <CommandEmpty>No results.</CommandEmpty>
-          </Command>
-        </div>
-      </Item>
+      <Part name="popover">
+        <Popover>
+          <PopoverTrigger render={<Button variant="outline" />}>Show details</PopoverTrigger>
+          <PopoverContent>
+            <PopoverHeader>
+              <PopoverTitle>Deploy</PopoverTitle>
+              <PopoverDescription>Last deploy finished 4 minutes ago.</PopoverDescription>
+            </PopoverHeader>
+          </PopoverContent>
+        </Popover>
+      </Part>
 
-      <Item name="calendar">
-        <Calendar />
-      </Item>
+      <Part name="tooltip">
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="outline" size="icon" />}>
+            <MailIcon />
+          </TooltipTrigger>
+          <TooltipContent>Send by email</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="outline" size="icon" />}>
+            <CopyIcon />
+          </TooltipTrigger>
+          <TooltipContent>Copy the link</TooltipContent>
+        </Tooltip>
+      </Part>
 
-      <Item name="table">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Service</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Latency</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow>
-              <TableCell>storage</TableCell>
-              <TableCell>Healthy</TableCell>
-              <TableCell className="text-right font-mono">42 ms</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>mail</TableCell>
-              <TableCell>Degraded</TableCell>
-              <TableCell className="text-right font-mono">310 ms</TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </Item>
+      <Part name="tabs">
+        <Tabs defaultValue="today" className="w-full max-w-sm">
+          <TabsList aria-label="Range">
+            <TabsTab value="today">Today</TabsTab>
+            <TabsTab value="week">Week</TabsTab>
+            <TabsTab value="month">Month</TabsTab>
+          </TabsList>
+          <TabsPanel value="today">Today's habits.</TabsPanel>
+          <TabsPanel value="week">This week.</TabsPanel>
+          <TabsPanel value="month">This month.</TabsPanel>
+        </Tabs>
+      </Part>
 
-      <Item name="pagination">
+      <Part name="pagination">
         <Pagination>
           <PaginationContent>
             <PaginationItem>
@@ -340,26 +335,38 @@ export function Showcase() {
             </PaginationItem>
           </PaginationContent>
         </Pagination>
-      </Item>
+      </Part>
 
-      <Item name="skeleton">
-        <div className="flex w-full max-w-sm items-center gap-3">
-          <Skeleton className="size-10 rounded-full" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-3 w-3/4" />
-            <Skeleton className="h-3 w-1/2" />
-          </div>
+      <Part name="table">
+        <TableSample />
+      </Part>
+
+      <Part name="progress">
+        <ProgressSample className="max-w-sm" />
+      </Part>
+
+      <Part name="meter">
+        <MeterSample className="max-w-sm" />
+      </Part>
+
+      <Part name="skeleton">
+        <SkeletonSample className="max-w-sm" />
+      </Part>
+
+      <Part name="skeleton-text">
+        <div className="w-full max-w-sm">
+          <SkeletonText lines={3} />
         </div>
-      </Item>
+      </Part>
 
-      <Item name="toast">
+      <Part name="toast">
         <Button variant="secondary" onClick={() => toast.success?.('Saved') ?? toast('Saved')}>
           Show toast
         </Button>
         <Button variant="outline" onClick={() => toast.error?.('Could not save') ?? toast('Could not save')}>
           Show error
         </Button>
-      </Item>
-    </div>
+      </Part>
+    </Needs>
   )
 }
